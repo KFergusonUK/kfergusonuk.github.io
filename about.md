@@ -22,6 +22,7 @@ post is Road & Street Works Systems Supervisor.
 - **NUAR** — Senior Stakeholder Advisory Group member
 - **Coordination Code of Practice rewrite** — HAUC(UK) working group member
 - **Causeway One User Group** — founder and Chair, since 2025
+- **Triopsis CoLab** — member, since 2026
 
 ## National and sector work
 
@@ -49,6 +50,14 @@ chair the Causeway One User Group instead — an independent, user-led group
 for other One.Network users that didn't really exist before. Causeway isn't
 part of it — feedback to them goes separately — but other highway
 authorities are starting to join.
+
+Since 2026 I've been part of Triopsis's
+[CoLab](https://triopsisos.ai/local-government), where a group of local
+authorities decide what gets built and shape it as it's built, using
+sovereign AI: UK-hosted infrastructure and UK-owned models. My role is
+helping define the problems, requirements and guardrails that guide what
+the AI builds, bringing the practitioner and governance perspective. It's
+early days, so there are no results to talk about yet.
 
 <!-- Worth a sentence on what you bring to the Code rewrite specifically —
      the practitioner-plus-systems perspective is unusual on a group like

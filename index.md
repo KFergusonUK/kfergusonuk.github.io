@@ -51,6 +51,12 @@ An Android app built and shipped solo — over 7,000 downloads with a
 
 ## Writing
 
+**[Software Is Dead. Long Live
+Software.](/2026/11/28/software-is-dead-long-live-software.html)**
+AI is changing who can build software, who controls how it evolves, and
+what it costs to change — and what organisations should expect from the
+providers they rely on.
+
 **[AI Alignment, and interventions: Optimisation of the wrong
 things.](/2026/09/15/ai-alignment-optimisation.html)**
 Why most alignment failures are systems optimising a stand-in for an intent
