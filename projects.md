@@ -101,13 +101,13 @@ Android app for paranormal investigation, including low-frequency audio
 detection. Shipped, maintained, over 7,000 downloads at 4.2 stars
 [on Google Play](https://play.google.com/store/apps/details?id=com.ferguson.shadowband).
 
-## [Robot Head](/projects/robot-head/)
+## [The Little Robot Project](/projects/robot-head/)
 Raspberry Pi · Computer vision · 3D printing · Hardware
 {: .tags}
 
-A Raspberry Pi pan-tilt camera head that follows movement, on custom
-3D-printed parts designed with Claude. Early days of a small, self-contained
-learning robot.
+A custom-built robot head exploring vision, movement and learning: a
+Raspberry Pi camera that follows movement, on 3D-printed parts designed
+with Claude, working towards learning about its own body.
 
 ## [BanxStrike](/projects/banxstrike/)
 Unity · C# · Game development
