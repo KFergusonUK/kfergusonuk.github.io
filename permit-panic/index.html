@@ -77,7 +77,7 @@ button:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
   <span class="stat">Day <b id="sDay">1</b> <span id="sClk">08:00</span></span>
   <span class="stat">Lvl <b id="sLvl">1</b></span>
   <span class="stat">Score <b id="sSc">0</b><span id="sCombo"></span></span>
-  <span class="stat" id="sCashW"><span id="sCashL">Income</span> <b id="sCash">£0</b></span>
+  <span class="stat" id="sCashW"><span id="sCashL">Fees &amp; charges</span> <b id="sCash">£0</b></span>
   <button class="ctl on" id="bPause">&#9654; Play</button>
   <button class="ctl on" id="bS1">1×</button><button class="ctl" id="bS2">2×</button><button class="ctl" id="bEnd" aria-label="End day early">End day &#9197;&#xFE0E;</button><button class="ctl" id="bQuit" aria-label="Quit now and bank your score">I quit</button>
  </div>
@@ -280,7 +280,7 @@ const CHASE=['Missed in planning: customer connection promised for this week','C
 const ADMIN=['Adding footway closed tickbox','Updated site contact number','Corrected typo in works description','Added photo of site','Changed agent reference','Updated TM plan reference'];
 const EXT_GOOD=['Unmarked cable found, not on records','Rock at depth, needs breaker','Bad weather stopped reinstatement','Third-party apparatus clash on site'];
 const EXT_WEAK=['Gang reallocated to another job','Materials delivered late','Supervisor on holiday','Waiting for a different subcontractor'];
-const EVN=['Town fair','Christmas market','Remembrance parade','Charity fun run','Farmers market','School sports day','Food festival'];
+const EVN=['Town fair','Christmas market','Carnival parade','Charity fun run','Farmers market','School sports day','Food festival'];
 
 let G=null,CS=0;
 const work=id=>G.works.find(w=>w.id===id);
@@ -525,7 +525,7 @@ function gameOver(k,win,quit){const g=G;g.over=true;$('#coach').hidden=true;TOUR
  else if(quit){big.textContent='I QUIT';$('#eSub').textContent=QUIT[g.mode]+(g.quick?' No grade for an early finish, but your score is banked.':' Your score is banked.')}
  else{big.textContent=F.big;$('#eSub').textContent=(!ha&&k==='c'&&g.boss>=-g.cash/400)?'Your boss has "reallocated your workload" to the new starter. They have a lanyard, a laminated flowchart and no idea what a Section 74 is.':F[k]}
  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
- $('#eStats').innerHTML=kv('Score',g.score.toLocaleString('en-GB'))+kv('Days survived',g.quick?`${Math.min(g.day,g.len)} of ${g.len}`:g.day)+kv('Level reached',g.level)+(ha?kv('Decisions made',g.st.decided)+kv('Permits deemed',g.st.deemed)+kv('Collaborations',g.st.collab)+kv('Sneaky variations and fake emergencies caught',g.st.caught)+kv('Refusals with no grounds',g.st.badRefuse)+kv('Income (fees, s74, FPNs)',fm(g.cash)):kv('Jobs on time',g.st.ontime)+kv('Jobs late',g.st.late)+kv('Leaks that burst',g.st.bursts)+kv('FPNs received',g.st.fpn)+kv('Lane rental paid',fm(g.st.lr))+kv('Section 74 paid',fm(g.st.s74)));
+ $('#eStats').innerHTML=kv('Score',g.score.toLocaleString('en-GB'))+kv('Days survived',g.quick?`${Math.min(g.day,g.len)} of ${g.len}`:g.day)+kv('Level reached',g.level)+(ha?kv('Decisions made',g.st.decided)+kv('Permits deemed',g.st.deemed)+kv('Collaborations',g.st.collab)+kv('Sneaky variations and fake emergencies caught',g.st.caught)+kv('Refusals with no grounds',g.st.badRefuse)+kv('Fees and charges (permits, s74, FPNs)',fm(g.cash)):kv('Jobs on time',g.st.ontime)+kv('Jobs late',g.st.late)+kv('Leaks that burst',g.st.bursts)+kv('FPNs received',g.st.fpn)+kv('Lane rental paid',fm(g.st.lr))+kv('Section 74 paid',fm(g.st.s74)));
  $('#eOtherH').textContent=ha?'What the utilities felt':'What the council felt';
  $('#eOther').innerHTML=ha?kv('Customer-days of waiting from refusals and moved dates',g.st.waitDays)+kv('Extra cost of your night-working conditions',fm(g.st.condCost))+kv('Times two gangs met on one road',g.st.clash)+'<p class="small">Every refusal or moved date lands on someone with a regulator deadline. Every condition costs money that ends up on bills.</p>':kv('Vehicle-hours of delay from your sites',Math.round(g.st.myDelay).toLocaleString('en-GB'))+kv('Sneaky variations that got through',g.st.sneakOK)+kv('Sneaky variations caught',g.st.sneakCaught)+'<p class="small">Each of those hours is a phone call, a councillor email or a bus running late. The coordinator only sees one more application in a pile of hundreds.</p>';
  const key=g.mode+(g.quick?'q':'');$('#end').hidden=false;RUN={mode:key,score:g.score,day:g.quick?Math.min(g.day,g.len):g.day,posted:false};showPostForm();saveBest(key,g.score,RUN.day).then(()=>board(key,'#eLb'))}
@@ -660,7 +660,7 @@ function dueCls(dl){const d=dl-G.day;return d<=0?'hot':d<=1?'warm':''}
 function meterHit(el,d){el.classList.remove('hit','big');void el.offsetWidth;el.classList.add('hit');if(d>=6)el.classList.add('big');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('hit','big'),1100);
  const s=document.createElement('span');s.className='mdelta';s.textContent='+'+Math.round(d)+'%';el.appendChild(s);setTimeout(()=>s.remove(),1200)}
 function render(){if(!G)return;const g=G,ha=g.mode==='ha';
- $('#sDay').textContent=g.quick?`${Math.min(g.day,g.len)}/${g.len}`:g.day;$('#sCombo').textContent=g.combo>=3?`×${Math.min(5,1+Math.floor(g.combo/3))}`:'';$('#sLvl').textContent=g.level;$('#sSc').textContent=g.score.toLocaleString('en-GB');$('#sCashL').textContent=ha?'Income':'Budget';$('#sCash').textContent=fm(g.cash);
+ $('#sDay').textContent=g.quick?`${Math.min(g.day,g.len)}/${g.len}`:g.day;$('#sCombo').textContent=g.combo>=3?`×${Math.min(5,1+Math.floor(g.combo/3))}`:'';$('#sLvl').textContent=g.level;$('#sSc').textContent=g.score.toLocaleString('en-GB');$('#sCashL').textContent=ha?'Fees & charges':'Budget';$('#sCash').textContent=fm(g.cash);
  const ML=ha?[['a','Public anger'],['b','Utilities fed up'],['c','Council fury']]:[['a','Regulator'],['b','Council'],['c','Boss']];
  const mw=$('#meters');if(mw.dataset.mode!==g.mode){mw.dataset.mode=g.mode;mw.innerHTML=ML.map(([k,l])=>`<div data-k="${k}"><div class="mt">${l}<span>0%</span></div><div class="bar"><i></i></div></div>`).join('')}
  if(!g.mPrev)g.mPrev={...g.m};
