@@ -328,10 +328,10 @@ function newGame(mode,quick){
  acc=0;setSpd(1);tea(true);render();if(!tutGet()[mode])setTimeout(()=>startTour(mode),350)}
 
 function log(t,c=''){if(!G)return;G.log.unshift({d:G.day,t,c});if(G.log.length>80)G.log.pop();if(c==='bad'||c==='warn'||c==='ok')toast(t,c);if(c==='bad'){G.combo=0}if(c==='bad'||c==='warn'){const m=POW.find(([r])=>r.test(t));if(m)pow(m[1],STREETS.find(x=>t.includes(x.name)))}if(c==='ok'){const m=GOOD.find(([r])=>r.test(t));if(m)pow(m[1],STREETS.find(x=>t.includes(x.name)),'good')}}
-const GOOD=[[/challenge upheld/,'NICKED!'],[/^Nice catch/,'CAUGHT!'],[/^Collaboration/,'TEAMWORK!'],[/^No permit on .*: it was/,'NO PERMIT!'],[/^Your supervisor found/,'FOUND IT!'],[/^Quick fix done/,'SORTED!'],[/^Reinstatement redone properly/,'PROPER JOB!'],[/^You did .* a favour/,'FAVOUR!'],[/reinstatement caught/,'SPOTTED!'],[/^Job done on time/,'ON TIME!'],[/practically a hug/,'BOSS HAPPY!'],[/^Early start agreed/,'FAVOUR!'],[/resurfaced\. Section 58/,'SMOOTH!'],[/weak extension/,'NOPE!'],[/deemed\. Result/,'DEEMED (YAY)!']];
+const GOOD=[[/challenge upheld/,'NICKED!'],[/^Nice catch/,'CAUGHT!'],[/^Collaboration/,'TEAMWORK!'],[/^No permit on .*: it was/,'NO PERMIT!'],[/^Your supervisor found/,'FOUND IT!'],[/^Quick fix done/,'SORTED!'],[/^Reinstatement redone properly/,'PROPER JOB!'],[/^You did .* a favour/,'FAVOUR!'],[/reinstatement caught/,'SPOTTED!'],[/^Job done on time/,'ON TIME!'],[/practically a hug/,'BOSS HAPPY!'],[/^Early start agreed/,'FAVOUR!'],[/resurfaced\. Section 58/,'SMOOTH!'],[/weak extension/,'NOPE!'],[/deemed\. Result/,'DEEMED (YAY)!'],[/^In before the S58/,'JUST IN TIME!']];
 function scored(f){const b=G.score;f();const d=G.score-b;if(d>0){G.score=b;gain(d)}else if(d<0)G.combo=0;render()}
 function gain(n){const m=Math.min(5,1+Math.floor(G.combo/3));G.score+=n*m;G.combo++;if(G.combo%3===0&&G.combo<=12)pow(`COMBO ×${Math.min(5,1+Math.floor(G.combo/3))}!`,null,'combo')}
-const POW=[[/^(Variation )?DEEMED/,'DEEMED!'],[/^Works in the middle of|^Your site is in the way/,'BUNTING!'],[/^Reinstatement failed/,'POTHOLE!'],[/has sunk/,'SUNK!'],[/^You missed the start date/,'CLAWED BACK!'],[/turned up on .* to find/,'CLASH!'],[/no real grounds/,'NO GROUNDS!'],[/freshly resurfaced/,'FRESH TARMAC!'],[/^Challenge rejected/,'IT WAS REAL!'],[/^Refused a genuine extension/,'HARSH!'],[/^You approved "/,'SNEAKED IN!'],[/^Refused on |^Variation refused/,'REFUSED!'],[/found a defect/,'DEFECT!'],[/challenged your "emergency"/,'FPN!'],[/has burst/,'SPLOOSH!'],[/^Missed the connection|missed its regulatory/,'LATE!'],[/read past/,'BUSTED!'],[/got away with it/,'DUPED!'],[/straight into a clash/,'CLASH INCOMING!'],[/honest admin change/,'PEDANT!'],[/went unreviewed/,'MISSED!'],[/^Boss: "Why/,'BOSS!'],[/^Heavy snow\. No works/,'SNOW DAY!'],[/^Storm and heavy rain\. No works/,'STORM!'],[/snow day counts as an overrun/,'OVERRUN!'],[/^Left the defect/,'GAMBLE!'],[/^Revoked /,'REVOKED!'],[/ deferred to day/,'DEFERRED!'],[/unpermitted works .* gone/,'GOT AWAY!'],[/at 75%/,'UH OH!'],[/^Friday, 4pm/,'FRIDAY RUSH!']];
+const POW=[[/^(Variation )?DEEMED/,'DEEMED!'],[/^Works in the middle of|^Your site is in the way/,'BUNTING!'],[/^Reinstatement failed/,'POTHOLE!'],[/has sunk/,'SUNK!'],[/^You missed the start date/,'CLAWED BACK!'],[/turned up on .* to find/,'CLASH!'],[/no real grounds/,'NO GROUNDS!'],[/freshly resurfaced/,'FRESH TARMAC!'],[/^Challenge rejected/,'IT WAS REAL!'],[/^Refused a genuine extension/,'HARSH!'],[/^You approved "/,'SNEAKED IN!'],[/^Refused on |^Variation refused/,'REFUSED!'],[/found a defect/,'DEFECT!'],[/challenged your "emergency"/,'FPN!'],[/has burst/,'SPLOOSH!'],[/^Missed the connection|missed its regulatory/,'LATE!'],[/read past/,'BUSTED!'],[/got away with it/,'DUPED!'],[/straight into a clash/,'CLASH INCOMING!'],[/honest admin change/,'PEDANT!'],[/went unreviewed/,'MISSED!'],[/^Boss: "Why/,'BOSS!'],[/^Heavy snow\. No works/,'SNOW DAY!'],[/^Storm and heavy rain\. No works/,'STORM!'],[/snow day counts as an overrun/,'OVERRUN!'],[/^Left the defect/,'GAMBLE!'],[/^Revoked /,'REVOKED!'],[/ deferred to day/,'DEFERRED!'],[/unpermitted works .* gone/,'GOT AWAY!'],[/at 75%/,'UH OH!'],[/^Friday, 4pm/,'FRIDAY RUSH!'],[/^Council notice: .* resurfaced/,'S58 INCOMING!'],[/^Missed the window/,'TOO LATE!']];
 let powN=0;function pow(word,S,kind){const box=$('#mapw');if(!box||powN>=3)return;powN++;const e=document.createElement('div');e.className='pow'+(kind?' '+kind:'');let x=50,y=50;
  if(S){const c=S.own[Math.floor(S.own.length/2)];x=(c[0]+.5)/N*100;y=(c[1]+.5)/N*100}x=clamp(x+(Math.random()*10-5),22,78);y=clamp(y+(Math.random()*8-4),16,84);
  e.style.left=x+'%';e.style.top=y+'%';const sp=document.createElement('span');sp.textContent=word;e.appendChild(sp);box.appendChild(e);
@@ -339,15 +339,21 @@ let powN=0;function pow(word,S,kind){const box=$('#mapw');if(!box||powN>=3)retur
 let tT=0;function toast(t,c){const e=$('#toast');e.textContent=t;e.className='toast show '+(c==='warn'?'':c);clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('show'),3200)}
 
 /* ---------- Utility jobs ---------- */
-function spawnJob(kind){
+function spawnJob(kind,o={}){
  if((!kind||kind==='leak')&&G.day>2&&R()<Math.min(G.quick?.5:.4,(G.quick?.045:.02)*G.day))kind='chase';
  kind=kind||(R()<.45?'leak':R()<.75?'connection':'renewal');
- const st=pickStreet(),j={id:++G.nid,kind,st,cell:freeCell(st),status:'open',wid:null,sev:1,started:false};
+ let st=o.st??pickStreet();if(o.st==null&&kind!=='leak'&&kind!=='connection')for(let i=0;i<8&&STREETS[st].s58>=G.day;i++)st=pickStreet();const j={id:++G.nid,kind,st,cell:freeCell(st),status:'open',wid:null,sev:1,started:false};
  if(kind==='leak'){j.sev=R()<.55?1:2;j.cat=j.sev===1?'minor':'standard';j.dur=j.sev===1?ri(1,2):ri(3,4);j.due=G.day+(G.quick?(j.sev===1?ri(4,6):ri(5,8)):(j.sev===1?ri(6,9):ri(12,16)));j.text=j.sev===1?'Small leak in the footway':'Leak on the main: water surfacing in the road';j.press='Leakage target. Leave it past the due day and it bursts.'}
  else if(kind==='connection'){j.cat='standard';j.dur=ri(3,5);j.due=G.day+10+(G.quick?ri(2,5):ri(6,12));j.text=`New connection: ${ri(2,12)} new homes`;j.press='Developer handover date. Miss it and you pay compensation and the regulator notices.'}
  else if(kind==='chase'){j.cat=R()<.6?'minor':'standard';j.dur=j.cat==='minor'?ri(1,2):ri(2,3);j.due=G.day+(G.quick?ri(2,4):ri(2,5));j.text=pick(CHASE);j.press=`Not an emergency, but the boss wants it done by day ${j.due}. Normal notice is ${CAT[j.cat].notice} days. Your call.`}
+ else if(kind==='pre58'){j.cat=R()<.5?'minor':'standard';j.dur=j.cat==='minor'?ri(1,2):ri(2,3);j.due=o.due;j.rs=o.rs;j.text='Get in before the S58: renew old service pipes';j.press=`Council resurfacing starts day ${o.rs}. After that, Section 58 stops non-emergency digging here for years. Normal notice is ${CAT[j.cat].notice} days, so you may need an early start.`}
  else{j.cat='major';j.dur=ri(9,12);j.due=G.day+15+ri(10,18);j.text='Mains renewal: 1950s cast-iron main';j.press='Regulatory commitment in the business plan. It must be delivered.'}
  G.jobs.push(j);log(`New job: ${j.text} on ${STREETS[st].name}, due day ${j.due}.`);return j}
+
+function utResurface(){const g=G;const c=STREETS.filter(s=>s.s58<g.day&&!g.works.some(w=>w.prom==='ha'&&active(w)&&w.st===s.i));if(!c.length){g.nextScheme=g.day+3;return}
+ const s=pick(c),rs=g.day+(g.quick?ri(5,7):ri(8,12));const w={id:++g.nid,prom:'ha',st:s.i,cell:freeCell(s.i),cat:'major',tm:'rc',fw:true,night:false,dur:ri(3,5),start:rs,end:0,status:'granted',collab:null,why:'Carriageway resurfacing',press:'',var:null};w.end=rs+w.dur-1;g.works.push(w);
+ log(`Council notice: ${s.name} is being resurfaced from day ${rs}. Section 58 follows, so after that nobody digs it up for years. Anything you need to do there, get in fast.`,'warn');
+ spawnJob('pre58',{st:s.i,due:rs-1,rs});g.nextScheme=g.day+(g.quick?ri(4,6):ri(10,14))}
 
 /* ---------- Day tick ---------- */
 function tick(){
@@ -364,6 +370,7 @@ function tick(){
   else mkWork(r.prom,r.cat,{st:r.st});return false});
  if(g.scheme&&g.scheme.wid){const sw=work(g.scheme.wid);if(sw&&sw.start>g.day&&R()<.35){const w=mkWork(pick(others),R()<.6?'minor':'standard',{st:sw.st});w.press='Get in before the Section 58 lands. Everyone else is.';}}
  if(!ha){if(g.quick){for(let i=pois(.8+.16*g.day+(rush?1.5:0));i>0;i--)spawnJob(R()<.55?'leak':null)}else if(R()<.3+.12*g.level+Math.min(.4,ramp*.15))spawnJob()}
+ if(!ha&&g.day>=g.nextScheme)utResurface();
  // weather
  if(g.wx&&g.wx.day<g.day)g.wx=null;
  if(g.wxNext&&g.wxNext.day===g.day){g.wx=g.wxNext;g.wxNext=null;weatherHits()}
@@ -385,7 +392,7 @@ function tick(){
   if(w.status==='live'){
    if(w.overrun&&g.day>w.end-(w.ext||0)){const c=STREETS[w.st].ts?500:250;if(ha){g.cash+=c}else if(w.prom==='bw'){g.cash-=c;g.st.s74+=c}}
    for(const ev of g.events)if(ev.st===w.st&&g.day>=ev.a&&g.day<=ev.b){if(ha){g.m.a+=4;log(`Works in the middle of the ${ev.name} on ${STREETS[w.st].name}. Bunting meets barriers.`,'bad')}else if(w.prom==='bw'){g.m.b+=5;log(`Your site is in the way of the ${ev.name}. The council is not amused.`,'bad')}}
-   if(!ha&&w.prom==='bw')liveCost(w);
+   if(!ha&&w.prom==='bw'){liveCost(w);if(w.status!=='live')continue}
    if(g.day>w.end&&!(w.var&&w.var.kind==='ext')&&!w.ovPending){
     if(!w.ovAsked&&w.prom!=='ha'&&R()<.14+.03*g.level){w.ovAsked=true;const ext=ri(1,3+(g.level>4));
      if(ha)makeVar(w,'ext',ext);else if(w.prom==='bw'){w.ovPending=true;w.ovDl=g.day+1;w.ext=ext;log(`Your crew on ${STREETS[w.st].name} needs ${ext} more day${ext>1?'s':''}. Decide.`,'warn')}else{w.end+=ext}}
@@ -416,9 +423,9 @@ function onStart(w){const g=G;const same=g.works.filter(o=>o!==w&&o.status==='li
  if(w.prom==='bw'&&g.mode==='ut'){const j=g.jobs.find(j=>j.wid===w.id);if(j){j.status='live';j.started=true}}}
 function finish(w){const g=G;w.status='done';w.doneDay=g.day;const S=STREETS[w.st];
  if(w.noPermit){g.m.a+=2;log(`The unpermitted works on ${S.name} have packed up and gone. Nobody ever applied, and nobody got fined.`,'warn')}
- if(w.prom==='ha'){S.s58=g.day+60;g.score+=40;g.m.c=Math.max(0,g.m.c-10);log(`${S.name} resurfaced. Section 58 restriction in force until day ${S.s58}. Lovely.`,'ok');g.scheme=null;g.nextScheme=g.day+12;return}
+ if(w.prom==='ha'){S.s58=g.day+60;if(g.mode==='ut'){log(`${S.name} resurfaced. Section 58 in force until day ${S.s58}: no digging without consent, emergencies aside.`,'warn');return}g.score+=40;g.m.c=Math.max(0,g.m.c-10);log(`${S.name} resurfaced. Section 58 restriction in force until day ${S.s58}. Lovely.`,'ok');g.scheme=null;g.nextScheme=g.day+12;return}
  if(w.defect&&!w.insp&&!(w.leftDefect&&R()<.4))g.fails.push({day:g.day+ri(4,12),st:w.st,prom:w.prom});
- if(g.mode==='ut'&&w.prom==='bw'){const j=g.jobs.find(j=>j.wid===w.id);if(j){j.status='done';j.doneDay=g.day;if(j.kind==='burst'){g.score+=5}else if(j.kind==='chase'&&g.day<=j.due+1){g.boss=Math.max(0,g.boss-8);gain(25*g.level);g.st.ontime++;log(`Chaser done on time on ${S.name}. Boss: "Good." That's practically a hug.`,'ok')}else if(g.day<=j.due+1){gain(20*g.level+(w.collab?10:0));g.st.ontime++;log(`Job done on time: ${j.text} on ${S.name}.`,'ok')}else{g.score+=5;g.st.late++;log(`Job done, but late: ${j.text}.`)}}}}
+ if(g.mode==='ut'&&w.prom==='bw'){const j=g.jobs.find(j=>j.wid===w.id);if(j){j.status='done';j.doneDay=g.day;if(j.kind==='burst'){g.score+=5}else if(j.kind==='pre58'){if(g.day<=j.due+1){gain(25*g.level);g.st.ontime++;log(`In before the S58 on ${S.name}. Smooth.`,'ok')}else{g.score+=5;g.st.late++;log(`Done on ${S.name}, but only just: the resurfacing gang was already waiting.`)}}else if(j.kind==='chase'&&g.day<=j.due+1){g.boss=Math.max(0,g.boss-8);gain(25*g.level);g.st.ontime++;log(`Chaser done on time on ${S.name}. Boss: "Good." That's practically a hug.`,'ok')}else if(g.day<=j.due+1){gain(20*g.level+(w.collab?10:0));g.st.ontime++;log(`Job done on time: ${j.text} on ${S.name}.`,'ok')}else{g.score+=5;g.st.late++;log(`Job done, but late: ${j.text}.`)}}}}
 function congestion(){const g=G,load=STREETS.map(()=>0),cnt=STREETS.map(()=>0),seen=new Set();let mine=0;
  for(const w of g.works)if(w.status==='live'){if(w.collab&&seen.has(w.collab))continue;seen.add(w.id);let v=imp(w)*(w.collab?1.25:1);load[w.st]+=v;cnt[w.st]++;if(w.prom==='bw')mine+=v*STREETS[w.st].w}
  for(let i=0;i<load.length;i++)if(cnt[i]>1)load[i]*=1+.6*(cnt[i]-1);
@@ -481,16 +488,21 @@ function aiDecide(w){const g=G,S=STREETS[w.st],mine=w.prom==='bw';const say=(t,c
  if(w.deemIt){w.status='granted';w.deemed=true;say(`Council didn't respond in time: your ${S.name} permit is deemed. Result.`,'ok');return}
  if(w.wantCollab){const p=work(w.wantCollab);if(p&&(p.status==='app'||p.status==='granted')&&!p.collab&&R()<.85){merge(w,p);say(`Collaboration agreed with ${PROM[p.prom].n} on ${S.name}: days ${w.start}–${w.end}, shared costs.`,'ok');return}say(`Collaboration on ${S.name} didn't come off.`)}
  const cf=conflicts(w);
- if(cf.some(x=>x.type==='s58'))return refuse(w,'Section 58 restriction: road recently resurfaced');
+ const consent=()=>{if(!mine)return false;const j=G.jobs.find(j=>j.wid===w.id);if(!j||!(j.kind==='connection'||j.kind==='leak')||R()>=.4)return false;w.status='granted';G.cash-=1500;say(`Granted on ${S.name} under Section 58 consent, with a condition: full-width reinstatement at your cost (£1,500).`,'warn');return true};
+ if(cf.some(x=>x.type==='s58')){if(consent())return;return refuse(w,'Section 58 restriction: road recently resurfaced')}
+ const rsW=G.works.find(o=>o.prom==='ha'&&o.st===w.st&&active(o)&&o.id!==w.id);
+ if(rsW&&w.end>=rsW.start){if(overlaps(w.start,w.end,rsW.start,rsW.end))return refuse(w,`clash with council resurfacing, days ${rsW.start}–${rsW.end}, and Section 58 after that`);if(consent())return;return refuse(w,`Section 58 from day ${rsW.end+1}: the road is being resurfaced`)}
  const b=cf.filter(x=>x.type!=='s58');
  if(b.length){if(R()<.55){const t=shiftTarget(w,cf);w.start=t;w.end=t+w.dur-1;w.status='granted';say(`Granted with modified dates on ${S.name}: now days ${w.start}–${w.end}.`,'warn');return}
   return refuse(w,b[0].type==='clash'?`clash with ${PROM[b[0].o.prom].n}, days ${b[0].o.start}–${b[0].o.end}`:`${b[0].ev.name}, days ${b[0].ev.a}–${b[0].ev.b}`)}
+ if(mine&&R()<.08+.01*G.level)return refuse(w,pick(PAPER));
  if(S.lr&&!w.night&&R()<.5){w.night=true;w.dur+=1;w.end=w.start+w.dur-1;w.status='granted';say(`Granted on ${S.name} with a condition: night working only.`,'warn');return}
  w.status='granted';say(`Permit granted on ${S.name}, days ${w.start}–${w.end}.`);if(mine){const j=G.jobs.find(j=>j.wid===w.id);if(j&&w.end<=j.due)gain(8*G.level)}}
-function refuse(w,why){w.status='refused';if(w.prom!=='bw')return;const j=G.jobs.find(j=>j.wid===w.id);if(j){j.status='open';j.wid=null}log(`Refused on ${STREETS[w.st].name}: ${why}. Your planner sighs audibly.`,'bad')}
+function refuse(w,why){w.status='refused';if(w.prom!=='bw')return;const j=G.jobs.find(j=>j.wid===w.id);if(j){j.status='open';j.wid=null;j.refused=why;j.refDay=G.day}log(`Refused on ${STREETS[w.st].name}: ${why}. Your planner sighs audibly.`,'bad')}
 function liveCost(w){const g=G,S=STREETS[w.st];let c=(w.night?1900:1200)*(w.collab?.6:1);if(S.lr&&!w.night&&!w.collab){c+=2500;g.st.lr+=2500}g.cash-=c;
  if(!w.aiInsp&&R()<.25){w.aiInsp=true;if(w.defect){w.defect=false;g.m.b+=4;g.cash-=1500;log(`Council inspector found a defect on your ${S.name} site. Re-dig at your cost.`,'bad')}}
- if(w.cat==='immediate'&&!w.chk&&(w.chk=true)&&!w.legit&&R()<.7){g.cash-=500;g.m.b+=12;g.st.fpn++;log(`The council challenged your "emergency" on ${S.name}. FPN £500 and a very pointed email.`,'bad')}}
+ if(w.cat==='immediate'&&!w.chk&&(w.chk=true)&&!w.legit){const j=g.jobs.find(j=>j.wid===w.id);const p=!j?.7:j.kind==='leak'?.6:j.cat==='major'?.95:j.cat==='standard'?.85:.7;
+  if(R()<p){g.cash-=500;g.m.b+=12;g.st.fpn++;g.boss+=6;w.status='refused';if(j){j.status='open';j.started=false;j.wid=null;j.refused='wrong category: not an emergency (FPN issued, works stopped)';j.refDay=g.day}log(`The council challenged your "emergency" on ${S.name}. FPN £500, works stopped, and you'll have to apply properly. Your boss has gone off urgency.`,'bad')}}}
 function utJobs(){const g=G;
  for(const j of g.jobs){if(j.status==='done')continue;
   if(j.kind==='leak'&&!j.started&&g.day>j.due){const old=j.wid&&work(j.wid);if(old&&active(old))old.status='refused';
@@ -498,13 +510,15 @@ function utJobs(){const g=G;
    g.cash-=6000;g.m.a+=g.quick?16:12;g.m.b+=3;g.st.bursts++;log(`The leak on ${STREETS[j.st].name} has burst. Water everywhere, customers off supply, news van parked up.`,'bad')}
   if(j.kind==='connection'&&!j.lateF&&g.day>j.due){j.lateF=1;g.m.a+=10;g.cash-=1000;g.st.missed++;log(`Missed the connection deadline on ${STREETS[j.st].name}. Compensation paid; regulator takes note.`,'bad')}
   if(j.kind==='chase'&&g.day>j.due){if(!j.lateF){j.lateF=1;g.boss+=12;g.st.missed++;log(`Boss: "Why is the ${STREETS[j.st].name} job still not done?" You promised day ${j.due}.`,'bad')}else{g.boss+=3}}
+  if(j.kind==='pre58'&&!j.started&&g.day>j.due){const old=j.wid&&work(j.wid);if(old&&active(old))old.status='refused';j.status='done';j.doneDay=g.day;g.m.a+=6;g.st.missed++;log(`Missed the window on ${STREETS[j.st].name}. The resurfacing's starting, and those old pipes now wait years under Section 58.`,'bad');continue}
   if(j.kind==='renewal'&&!j.lateF&&g.day>j.due){j.lateF=1;g.m.a+=15;g.st.missed++;log(`Mains renewal on ${STREETS[j.st].name} missed its regulatory date.`,'bad')}}
  for(const w of g.works){if(w.defPending&&g.day>w.defDl)defDecide(w,'leave');if(w.ovPending&&g.day>w.ovDl)ovDecide(w,'over');if(w.wxPending&&g.day>w.wxDl)wxDecide(w,'over')}}
 function apply(j,f,early){const g=G,c=CAT[j.cat];const w=mkWork('bw',j.cat,{st:j.st,cell:j.cell,why:j.text});w.start=early?g.day+1:g.day+c.notice+f.off;if(early){w.early=true;w.respDay=g.day+1;w.deemIt=false}w.dur=j.dur;w.end=w.start+w.dur-1;w.night=f.night;w.wantCollab=f.col;w.tm=pick(TMBY[j.cat]);
- g.cash-=c.fee;j.status='applied';j.wid=w.id;log(`Applied for a ${c.l.toLowerCase()} permit on ${STREETS[j.st].name}, days ${w.start}–${w.end}. Council responds by day ${g.day+c.resp}.`)}
+ g.cash-=c.fee;j.status='applied';j.refused=null;j.wid=w.id;log(`Applied for a ${c.l.toLowerCase()} permit on ${STREETS[j.st].name}, days ${w.start}–${w.end}. Council responds by day ${g.day+c.resp}.`)}
 function goImm(j){const g=G;const w=mkWork('bw','immediate',{st:j.st,cell:j.cell,why:j.text});w.legit=immOK(j);w.immPending=false;w.dur=j.dur;w.end=w.start+w.dur-1;j.status='live';j.started=true;j.wid=w.id;g.cash-=60;const SN=STREETS[j.st].name;
  if(w.legit)log(`Crew mobilised as Immediate on ${SN}: ${j.sev===2?'water in the road, so it qualifies':'the leak is about to burst, so it qualifies'}. Notice sent within 2 hours.`);
- else log(j.kind==='chase'?`Crew mobilised as Immediate on ${SN} for a job your planners forgot. That is not an emergency, and the council may notice.`:`Crew mobilised as Immediate on ${SN}, but a small footway leak with days to spare isn't urgent. The council may well challenge it.`,'warn')}
+ else{g.boss=Math.max(0,g.boss-4);log((j.kind==='chase'?`Crew mobilised as Immediate on ${SN} for a job your planners forgot. That is not an emergency, and the council may notice.`:j.kind==='leak'?`Crew mobilised as Immediate on ${SN}, but a small footway leak with days to spare isn't urgent. The council may well challenge it.`:`Crew mobilised as Immediate on ${SN} for planned work. That is not an emergency, and the council will very probably challenge it.`)+' Your boss loves the urgency.','warn')}}
+const PAPER=['traffic management plan not attached','the location doesn\'t match the street record','duration looks too short for the works described','no traffic order in place for the road closure','site contact details missing','works category doesn\'t fit the works described'];
 const immOK=j=>j.kind==='leak'&&(j.sev===2||j.due-G.day<=1);
 function ovDecide(w,a){const g=G,S=STREETS[w.st];w.ovPending=false;
  if(a==='var'){g.cash-=45;if(R()<(S.ts?.5:.7)){w.end+=w.ext;log(`Variation granted: ${w.ext} more day${w.ext>1?'s':''} on ${S.name}.`,'ok')}else{w.end+=w.ext;w.overrun=true;g.m.b+=3;log(`Variation refused on ${S.name}. You're overrunning; s74 charges apply.`,'bad')}}
@@ -593,6 +607,7 @@ function hints(){const g=G;if(!g||g.over)return;
   if(g.st.deemed&&hint('deem','#meters','That one <b>deemed</b>. Council fury went up. A few of those and you\'ll be explaining yourself.'))return;
   if(g.st.clash&&hint('clash','#mapw','Two gangs on one street. Clashes push congestion up fast and wind up both utilities. Move dates, or collaborate.'))return}
  else{
+  if(g.jobs.some(j=>j.kind==='pre58'&&j.status==='open')&&hint('pre58','.it[data-open=job]','<b>Resurfacing is coming</b> to one of your streets, and Section 58 follows: after that, no digging without consent. Get your job in first. Normal notice may be too slow, so ask for an early start, or chance an Immediate.'))return;
   if(g.jobs.some(j=>j.kind==='chase'&&j.status==='open')&&hint('chase','.it[data-open=job]','A <b>chaser</b> from your boss: a job someone forgot, due in days, but <b>not an emergency</b>. Ask the council for an early start, apply normally and take the heat for being late, or chance an Immediate and risk an FPN.'))return;
   if(g.works.some(w=>w.ovPending)&&hint('ov','.it[data-open=ov]','Your crew needs more time. Ask for a variation, sneak it in and hope nobody reads it, or just overrun and pay s74.'))return;
   if(g.log.some(l=>l.t.startsWith('Refused on'))&&hint('ref','.tabs button[data-tab="2"]','Refused. Check the <b>Log</b> for the reason, then re-plan the job from your Jobs list.'))return;
@@ -654,7 +669,7 @@ function haInbox(){const g=G,it=[];
  return it.sort((a,b)=>a.dl-b.dl)}
 function utInbox(){const g=G,it=[];
  for(const w of g.works){if(w.ovPending)it.push({k:'ov',w,dl:w.ovDl,t:`Crew needs ${w.ext} more day${w.ext>1?'s':''}`});if(w.wxPending)it.push({k:'wx',w,dl:w.wxDl,t:'Weather stopped your crew'});if(w.defPending)it.push({k:'def',w,dl:w.defDl,t:'Defect found on your site'})}
- for(const j of g.jobs)if(j.status==='open')it.push({k:'job',j,dl:j.due,t:j.text});
+ for(const j of g.jobs)if(j.status==='open')it.push({k:'job',j,dl:j.due,t:j.refused?`Refused: ${j.text}`:j.text});
  return it.sort((a,b)=>a.dl-b.dl)}
 function dueCls(dl){const d=dl-G.day;return d<=0?'hot':d<=1?'warm':''}
 function meterHit(el,d){el.classList.remove('hit','big');void el.offsetWidth;el.classList.add('hit');if(d>=6)el.classList.add('big');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('hit','big'),1100);
@@ -667,7 +682,7 @@ function render(){if(!G)return;const g=G,ha=g.mode==='ha';
  for(const [k] of ML){const v=Math.min(100,Math.round(g.m[k]));const col=v>=75?'var(--red)':v>=45?'var(--amb)':'var(--grn)';const el=mw.querySelector(`[data-k="${k}"]`);el.querySelector('.mt span').textContent=v+'%';const bi=el.querySelector('.bar i');bi.style.width=v+'%';bi.style.background=col;el.classList.toggle('danger',v>=75);el.classList.toggle('crit',v>=90);
   const d=Math.min(100,g.m[k])-Math.min(100,g.mPrev[k]);if(d>=2&&!g.over)meterHit(el,d)}
  g.mPrev={...g.m};
- $('#legend').innerHTML=Object.entries(PROM).filter(([k])=>ha||k!=='ha').map(([k,p])=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join('')+'<span><i style="background:transparent;border:2px dashed var(--hv)"></i>Application</span><span><i style="background:#6a5048;box-shadow:inset 0 -3px 0 #c0392b"></i>Town centre (traffic-sensitive)</span><span><i style="background:#2c6b45"></i>Section 58</span><span><i style="background:#ff5fa2"></i>Event</span>';
+ $('#legend').innerHTML=Object.entries(PROM).map(([k,p])=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join('')+'<span><i style="background:transparent;border:2px dashed var(--hv)"></i>Application</span><span><i style="background:#6a5048;box-shadow:inset 0 -3px 0 #c0392b"></i>Town centre (traffic-sensitive)</span><span><i style="background:#2c6b45"></i>Section 58</span><span><i style="background:#ff5fa2"></i>Event</span>';
  const inbox=ha?haInbox():utInbox();
  const T=ha?['Inbox','On site','Log']:['Jobs','Permits','Log'];
  let h=`<div class="tabs">${T.map((t,i)=>`<button data-tab="${i}" class="${g.tab===i?'on':''}">${t}${i===0&&inbox.length?`<em>${inbox.length}</em>`:''}</button>`).join('')}</div>`;
@@ -721,14 +736,15 @@ function refreshSheet(force){const s=G.sheet;if(!s)return;const el=$('#sc');let 
  else if(s.k==='job'){const j=G.jobs.find(j=>j.id===s.id);if(!j||j.status!=='open')return gone(j&&j.status==='done'?'Done.':'Permit in progress. Check the Permits tab.');
   const S=STREETS[j.st],c=CAT[j.cat],f=G.form,base=G.day+c.notice;
   const start=base+f.off,end=start+j.dur-1;
+  const refLi=j.refused?`<ul class="cf"><li>Refused on day ${j.refDay}: ${esc(j.refused)}. Fix it and resubmit: a new application and a new fee.</li></ul>`:'';
   const reg=G.works.filter(o=>o.st===j.st&&active(o)&&o.prom!=='bw');
   const cands=reg.filter(o=>o.cat!=='immediate'&&o.prom!=='ha'&&(o.status==='app'||o.status==='granted')&&!o.collab&&Math.abs(o.start-start)<=7);
   if(f.col&&!cands.some(o=>o.id===f.col))f.col=null;
   const cost=c.fee+j.dur*(f.night?1900:1200)*(f.col?.6:1)+(S.lr&&!f.night&&!f.col?2500*j.dur:0);
-  h=head(PROM.bw,j.text,S,`due day ${j.due}`)+`<p class="press">${esc(j.press)}</p><p class="note">${c.l} works: ${c.notice} days' notice, council responds within ${c.resp} days.</p><div class="lbl">What's already on ${esc(S.name)}</div><ul class="cf">${reg.length?reg.map(o=>`<li class="${overlaps(start,end,o.start,o.end)?'':'ok'}">${esc(PROM[o.prom].n)}: ${o.status==='app'?'applied':o.status==='live'?'on site':'booked'} days ${o.start}–${o.end}</li>`).join(''):'<li class="ok">Nothing on the register</li>'}${S.s58>=G.day?`<li>Section 58 restriction until day ${S.s58}</li>`:''}${G.events.filter(e=>e.st===j.st).map(e=>`<li>${esc(e.name)} days ${e.a}–${e.b}</li>`).join('')}</ul>`;
+  h=head(PROM.bw,j.text,S,`due day ${j.due}`)+refLi+`<p class="press">${esc(j.press)}</p><p class="note">${c.l} works: ${c.notice} days' notice, council responds within ${c.resp} days.</p><div class="lbl">What's already on ${esc(S.name)}</div><ul class="cf">${reg.length?reg.map(o=>`<li class="${overlaps(start,end,o.start,o.end)?'':'ok'}">${esc(PROM[o.prom].n)}: ${o.status==='app'?'applied':o.status==='live'?'on site':'booked'} days ${o.start}–${o.end}</li>`).join(''):'<li class="ok">Nothing on the register</li>'}${S.s58>=G.day?`<li>Section 58 restriction until day ${S.s58}</li>`:''}${(()=>{const r=G.works.find(o=>o.prom==='ha'&&o.st===j.st&&active(o));return r?`<li>Council resurfacing days ${r.start}–${r.end}, then Section 58: no digging after that without consent</li>`:''})()}${G.events.filter(e=>e.st===j.st).map(e=>`<li>${esc(e.name)} days ${e.a}–${e.b}</li>`).join('')}</ul>`;
   h+=`<div class="lbl">Start</div><div class="row2">${[0,3,7].map(o=>`<button class="b ${f.off===o?'sel':''}" data-a="off" data-v="${o}">Day ${base+o}${base+o+j.dur-1>j.due?' (late)':''}</button>`).join('')}</div><div class="lbl">Working hours</div><div class="row2"><button class="b ${!f.night?'sel':''}" data-a="hrs" data-v="0">Daytime</button><button class="b ${f.night?'sel':''}" data-a="hrs" data-v="1">Nights (+60% crew)</button></div>`;
   if(cands.length)h+=`<div class="lbl">Collaborate (shared dig, costs down 40%)</div><div class="acts">${cands.map(o=>`<button class="b col ${f.col===o.id?'sel':''}" data-a="col" data-v="${o.id}">Join ${esc(PROM[o.prom].n)}, days ${o.start}–${o.end}</button>`).join('')}</div>`;
-  h+=`<p class="cost">Estimate ${fm(cost)} · days ${start}–${end}${end>j.due?' · LATE':''}</p><div class="acts"><button class="b ok" data-a="submit">Submit permit application</button>${j.kind==='chase'?`<button class="b col" data-a="early">Request an early start: day ${G.day+1} (${conflicts({st:j.st,id:-1},G.day+1,G.day+j.dur).length?'something is booked then':'council\'s discretion'})</button><button class="b bad" data-a="imm">Go now as Immediate (not an emergency: likely challenged)</button>`:''}${j.kind==='leak'?(immOK(j)?`<button class="b ok" data-a="imm">Go now as Immediate (justified: ${j.sev===2?'water in the road':'about to burst'})</button>`:'<button class="b bad" data-a="imm">Go now as Immediate (not urgent yet: likely to be challenged)</button>'):''}</div>`}
+  h+=`<p class="cost">Estimate ${fm(cost)} · days ${start}–${end}${end>j.due?' · LATE':''}</p><div class="acts"><button class="b ok" data-a="submit">Submit permit application</button>${j.kind==='chase'||j.kind==='pre58'?`<button class="b col" data-a="early">Request an early start: day ${G.day+1} (${conflicts({st:j.st,id:-1},G.day+1,G.day+j.dur).length?'something is booked then':'council\'s discretion'})</button>`:''}${j.kind==='leak'?(immOK(j)?`<button class="b ok" data-a="imm">Go now as Immediate (justified: ${j.sev===2?'water in the road':'about to burst'})</button>`:'<button class="b bad" data-a="imm">Go now as Immediate (not urgent yet: likely to be challenged)</button>'):`<button class="b bad" data-a="imm">Go now as Immediate (not an emergency: ${j.cat==='major'?'the council will almost certainly challenge it':'likely challenged'})</button>`}</div>`}
  else if(s.k==='street'){const S=STREETS[s.id];const ws=G.works.filter(o=>o.st===S.i&&active(o));
   h=`<div class="hd"><div><h3>${esc(S.name)}</h3><p>${badges(S)}</p></div></div><p class="note">Traffic weight ${S.w}. ${S.s58>=G.day?`Section 58 until day ${S.s58}. `:''}Congestion now: ${G.cong[S.i]>3?'severe':G.cong[S.i]>1.5?'heavy':G.cong[S.i]>.4?'moderate':'light'}.</p><div class="list">${ws.length?ws.map(o=>`<div class="it"><span class="chip" style="--c:${PROM[o.prom].c}">${PROM[o.prom].k}</span><span><span class="t">${esc(o.why)}</span><br><span class="s">${o.status==='app'?'Applied':o.status==='live'?'On site':'Booked'} days ${o.start}–${o.end} · ${esc(TM[o.tm][0])}</span></span>${G.mode==='ha'&&o.status==='live'&&o.prom!=='ha'&&!o.insp?`<button class="mini" data-insp="${o.id}">Inspect</button>`:''}</div>`).join(''):'<div class="empty">Nothing here.</div>'}</div>`}
  el.innerHTML=h}
