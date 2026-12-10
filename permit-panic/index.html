@@ -62,7 +62,7 @@ button:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
   <span class="stat">Score <b id="sSc">0</b><span id="sCombo"></span></span>
   <span class="stat" id="sCashW"><span id="sCashL">Income</span> <b id="sCash">£0</b></span>
   <button class="ctl on" id="bPause">&#9654; Play</button>
-  <button class="ctl on" id="bS1">1×</button><button class="ctl" id="bS2">2×</button><button class="ctl" id="bEnd" aria-label="End day early">End day &#9197;&#xFE0E;</button>
+  <button class="ctl on" id="bS1">1×</button><button class="ctl" id="bS2">2×</button><button class="ctl" id="bEnd" aria-label="End day early">End day &#9197;&#xFE0E;</button><button class="ctl" id="bQuit" aria-label="Quit now and bank your score">I quit</button>
  </div>
  <div class="main">
   <div>
@@ -184,7 +184,7 @@ details li{margin-bottom:5px;font-size:15px}
   <li class="small">Fees, charges and timescales are approximate or invented for gameplay. One game day is one working day.</li>
  </ul></details>
  <p><button class="linkb" id="tutReset">Show the tutorial again next game</button></p>
- <p class="small">Made by <a href="/projects/permit-panic/" style="color:var(--hv)">Kevin Ferguson</a> · <a href="/" style="color:var(--hv)">kfergusonuk.github.io</a></p>
+ <p class="small">Made by <a href="https://kfergusonuk.github.io/projects/permit-panic/" style="color:var(--hv)">Kevin Ferguson</a> · <a href="https://kfergusonuk.github.io/" style="color:var(--hv)">kfergusonuk.github.io</a></p>
  <details id="lbStart"><summary>Leaderboard</summary><div id="lbS" class="small">Loading…</div></details>
 </div></div>
 
@@ -498,12 +498,14 @@ function ovDecide(w,a){const g=G,S=STREETS[w.st];w.ovPending=false;
 function checkFail(){const g=G,ha=g.mode==='ha';let k=null;
  if(g.m.a>=100)k='a';else if(g.m.b>=100)k='b';else if((ha&&g.m.c>=100)||(!ha&&g.m.c>=100))k='c';
  if(k)gameOver(k)}
+const QUIT={ha:'You\'ve handed in your lanyard. The inbox is still filling up, and somebody else\'s phone is already ringing.',ut:'You\'ve handed back the van keys. The leaks are someone else\'s problem now, at least until Monday.'};
 const FAIL={ha:{big:'LOST CONTROL',a:'The local paper\'s front page: "TOWN GRINDS TO A HALT". A video of the High Street queue has two million views and a sea shanty remix.',b:'Four utilities have escalated to the DfT. The phrase "permit scheme review" has been used in a meeting you weren\'t invited to.',c:'Permits deemed left, right and centre. The Cabinet Member wants "a quick word". Your Street Manager login is mysteriously not working.'},
  ut:{big:'PULLED OFF SITE',a:'Ofwat has opened an enforcement case. Your CEO is doing the Radio 4 interview. Badly.',b:'The council has stopped answering your emails. Every application refused, every FPN issued, even the ones from 2019.',c:'Finance has frozen the works budget. The gangs are sat in the van eating pasties until further notice.'}};
-function gameOver(k,win){const g=G;g.over=true;$('#coach').hidden=true;TOUR=null;g.run=false;closeSheet();$('#mapw').classList.add('wasted');const ha=g.mode==='ha',F=FAIL[g.mode];
+function gameOver(k,win,quit){const g=G;g.over=true;$('#coach').hidden=true;TOUR=null;g.run=false;closeSheet();$('#mapw').classList.add('wasted');const ha=g.mode==='ha',F=FAIL[g.mode];
  const big=$('#eBig');big.classList.toggle('win',!!win);
  if(win){const head=300-(g.m.a+g.m.b+g.m.c);const bonus=200+Math.max(0,Math.round(head*2));g.score+=bonus;const gr=g.score>=(ha?2400:2600)?'S':g.score>=(ha?1600:1800)?'A':g.score>=(ha?1000:1100)?'B':g.score>=600?'C':'D';
   big.textContent='SHIFT COMPLETE';$('#eSub').innerHTML=`<div class="grade">Grade ${gr}</div>You made it to the weekend with the network still moving. Survival bonus +${bonus.toLocaleString('en-GB')} for the headroom left on your meters.`}
+ else if(quit){big.textContent='I QUIT';$('#eSub').textContent=QUIT[g.mode]+(g.quick?' No grade for an early finish, but your score is banked.':' Your score is banked.')}
  else{big.textContent=F.big;$('#eSub').textContent=(!ha&&k==='c'&&g.boss>=-g.cash/400)?'Your boss has "reallocated your workload" to the new graduate. He has a lanyard, a laminated flowchart and no idea what a Section 74 is.':F[k]}
  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
  $('#eStats').innerHTML=kv('Score',g.score.toLocaleString('en-GB'))+kv('Days survived',g.quick?`${Math.min(g.day,g.len)} of ${g.len}`:g.day)+kv('Level reached',g.level)+(ha?kv('Decisions made',g.st.decided)+kv('Permits deemed',g.st.deemed)+kv('Collaborations',g.st.collab)+kv('Sneaky variations and fake emergencies caught',g.st.caught)+kv('Refusals with no grounds',g.st.badRefuse)+kv('Income (fees, s74, FPNs)',fm(g.cash)):kv('Jobs on time',g.st.ontime)+kv('Jobs late',g.st.late)+kv('Leaks that burst',g.st.bursts)+kv('FPNs received',g.st.fpn)+kv('Lane rental paid',fm(g.st.lr))+kv('Section 74 paid',fm(g.st.s74)));
@@ -739,6 +741,7 @@ let endCool=0;$('#bEnd').onclick=()=>{if(!G||G.over)return;if(G.paused){toast('P
 const tea=v=>{if(!G||G.over)return;G.paused=v;$('#tea').classList.toggle('show',v);const b=$('#bPause');b.innerHTML=v?'&#9654; Play':'&#10074;&#10074; Pause';b.classList.toggle('on',v);b.setAttribute('aria-label',v?'Play':'Pause')};
 $('#bPause').onclick=()=>tea(!G?.paused);$('#bResume').onclick=()=>tea(false);
 $('#eAgain').onclick=()=>newGame(G.mode,G.quick);$('#eSwap').onclick=()=>newGame(G.mode==='ha'?'ut':'ha',G.quick);
+$('#bQuit').onclick=()=>{if(!G||G.over||TOUR)return;const was=G.paused;tea(true);if(confirm(`Quit now and bank your score of ${G.score.toLocaleString('en-GB')}?${G.quick?' You won\'t get a grade or the survival bonus.':''}`))gameOver(null,false,true);else tea(was)};
 $('#eMenu').onclick=()=>{$('#end').hidden=true;$('#start').hidden=false;board('haq','#lbS')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key===' '&&G&&!G.over&&e.target===document.body){e.preventDefault();tea(!G.paused)}});
 
