@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Permit Panic</title>
+<meta name="claude:search" content="Permit Panic is a browser street works coordination game, like a fast SimCity for road works. Play the highway authority deciding permit applications, variations and emergency works on a town map, or play a water company trying to get its jobs done. Difficulty rises each level until you lose control, with a score and leaderboard.">
+<!-- Global leaderboard is off until www.streetworksai.co.uk/api is live.
+     Delete this line to switch it on. Scores still save on each device. -->
+<script>window.PP_LB=null</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheeky, fast, site-cabin humour over real England rules
+   IDEA: the coordinator's screen at 4pm on a Friday: map, inbox, three needles heading for red
+   PICTURE: the live town map with barriers, cones and congestion glowing on the streets
+   COLOUR and TYPE: asphalt night palette, hi-vis yellow, barrier red; Barlow Condensed like road signs
+   LAYOUT: top bar, meters, map, tabbed inbox; map left and panel right above 900px */
+:root{color-scheme:dark;--bg:#14181b;--pn:#1f252a;--pn2:#283037;--ln:#36404a;--ink:#eef1f3;--mut:#a3aeb6;--hv:#f5c400;--red:#e5372b;--grn:#3fbf6f;--amb:#f39a1e;--blu:#3a8dde}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:1180px;margin:0 auto;padding:10px max(2vw,10px) 40px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.top h1{font-size:24px;color:var(--hv);margin-right:auto;letter-spacing:.01em}
+.stat{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:4px 10px;font-family:"Barlow Condensed";font-weight:600;font-size:17px;white-space:nowrap}
+.stat b{color:var(--hv);font-weight:800}
+.ctl{min-height:40px;min-width:44px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);font-family:"Barlow Condensed";font-weight:800;font-size:17px;padding:0 10px}
+.ctl.on{background:var(--hv);color:#111;border-color:var(--hv)}
+@media(max-width:600px){.top h1{width:100%;font-size:22px}.stat{font-size:15px;padding:3px 7px}.ctl{min-width:40px;font-size:15px;padding:0 8px}}
+.main{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.mt{font-size:13px;color:var(--mut)}.mt span{float:right;color:var(--ink);font-weight:600}
+.bar{height:9px;background:#0b0e10;border-radius:5px;overflow:hidden;margin-top:3px}.bar i{display:block;height:100%;width:0;transition:width .4s}
+.mapw{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0008;border:1px solid var(--ln)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.dayp{position:absolute;left:0;bottom:0;height:4px;background:var(--hv);width:0}
+.toast{position:absolute;left:10px;right:10px;top:10px;background:#111c;border-left:4px solid var(--hv);padding:8px 10px;border-radius:6px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}.toast.bad{border-color:var(--red)}.toast.ok{border-color:var(--grn)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.mapw.wasted canvas{filter:grayscale(1) brightness(.6)}
+.pow{position:absolute;z-index:5;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center;width:clamp(140px,40%,220px);aspect-ratio:1.7;animation:pow 1.7s ease-out forwards}
+.pow::before{content:"";position:absolute;inset:0;background:var(--hv);clip-path:polygon(50% 0,58% 24%,80% 6%,74% 32%,100% 26%,82% 48%,100% 66%,74% 66%,82% 94%,58% 76%,48% 100%,40% 76%,16% 94%,24% 68%,0 72%,18% 50%,2% 26%,26% 32%,20% 6%,42% 24%);filter:drop-shadow(0 3px 0 #000)}
+.pow span{position:relative;font-family:Bangers,"Barlow Condensed",sans-serif;font-size:clamp(18px,4.8vw,28px);color:var(--red);-webkit-text-stroke:1.5px #111;letter-spacing:.03em;transform:rotate(-8deg);text-align:center;line-height:1;padding:0 18%}
+@keyframes pow{0%{transform:translate(-50%,-50%) scale(.2) rotate(-20deg);opacity:0}12%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg);opacity:1}22%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.05);opacity:0}}
+.mapw.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
+.tea{position:absolute;left:12px;right:12px;bottom:12px;background:#14181bdd;border:1px solid var(--ln);border-radius:12px;display:none;text-align:center;padding:8px 12px;pointer-events:none}.tea button{pointer-events:auto}.tea p{margin:4px 0 10px;font-size:14px;color:var(--mut)}
+.tea.show{display:block}.tea h2{font-size:24px;color:var(--hv)}
+</style>
+<div class="app">
+ <div class="top">
+  <h1>Permit Panic</h1>
+  <span class="stat">Day <b id="sDay">1</b> <span id="sClk">08:00</span></span>
+  <span class="stat">Lvl <b id="sLvl">1</b></span>
+  <span class="stat">Score <b id="sSc">0</b><span id="sCombo"></span></span>
+  <span class="stat" id="sCashW"><span id="sCashL">Income</span> <b id="sCash">£0</b></span>
+  <button class="ctl on" id="bPause">&#9654; Play</button>
+  <button class="ctl on" id="bS1">1×</button><button class="ctl" id="bS2">2×</button><button class="ctl" id="bEnd" aria-label="End day early">End day &#9197;&#xFE0E;</button>
+ </div>
+ <div class="main">
+  <div>
+   <div class="meters" id="meters"></div>
+   <div class="mapw" id="mapw"><canvas id="map" aria-label="Town map with street works"></canvas><div class="dayp" id="dayp"></div><div class="toast" id="toast"></div>
+    <div class="tea" id="tea"><div><h2>Paused</h2><p>Have a look around. Decisions unlock when the clock is running.</p><button class="ctl on" id="bResume">&#9654; Play</button></div></div>
+   </div>
+   <div class="legend" id="legend"></div>
+  </div>
+  <div id="panel"></div>
+ </div>
+</div>
+
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--ln);background:var(--pn);font-family:"Barlow Condensed";font-weight:800;font-size:18px}
+.tabs button.on{background:var(--pn2);border-color:var(--hv);color:var(--hv)}
+.tabs em{font-style:normal;background:var(--red);color:#fff;border-radius:10px;padding:0 7px;margin-left:4px;font-size:14px}
+.list{display:grid;gap:6px}
+.it{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:8px 10px;min-height:56px}
+.it:hover{border-color:#566}
+.it .t{font-weight:600;line-height:1.2}.it .s{font-size:13px;color:var(--mut)}
+.it .d{font-family:"Barlow Condensed";font-weight:800;font-size:17px;text-align:right;white-space:nowrap}
+.it .d.hot{color:var(--red)}.it .d.warm{color:var(--amb)}
+.chip{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-content:center;font-family:"Barlow Condensed";font-weight:800;color:#111;background:var(--c,#999);font-size:17px}
+.empty{color:var(--mut);padding:18px 6px;text-align:center}
+.lg{font-size:14px;padding:5px 2px;border-bottom:1px solid #2a3238}.lg b{color:var(--mut);font-weight:600;margin-right:6px}
+.lg.bad{color:#ff8a80}.lg.ok{color:#8fe3ae}.lg.warn{color:#ffd36b}
+.ins{font-size:13px;color:var(--mut);margin:0 0 8px}
+.mini{min-height:36px;padding:0 10px;border-radius:7px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:14px}
+</style>
+
+<style>
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--pn);border-top:3px solid var(--hv);border-radius:16px 16px 0 0;padding:14px max(4vw,14px) 22px;transform:translateY(105%);transition:transform .25s;z-index:20;box-shadow:0 -10px 40px #000a}
+.sheet.show{transform:none}
+@media(min-width:900px){.sheet{left:auto;right:20px;bottom:20px;width:460px;border-radius:14px;border:1px solid var(--ln);border-top:3px solid var(--hv)}}
+.x{float:right;min-width:44px;min-height:44px;border:0;background:none;font-size:26px;color:var(--mut)}
+.hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}.hd h3{font-size:22px}.hd p{margin:0;font-size:14px;color:var(--mut)}
+.bdg{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:1px 5px;margin-left:3px;background:#3a444d;color:#fff;vertical-align:1px}
+.bdg.ts{background:#7a2f2a}.bdg.lr{background:#6c3f8f}.bdg.s58{background:#2c6b45}.bdg.ev{background:#9b3a6a}
+.why{margin:6px 0;font-weight:600}.press{margin:6px 0;font-size:14px;color:#cfe3f5;background:#1b2b3a;border-radius:8px;padding:7px 9px}
+.cf{margin:8px 0;padding:0;list-style:none;font-size:14px}.cf li{padding:5px 8px;border-radius:6px;margin-bottom:4px;background:#3a1f1d;color:#ffb3ab}.cf li.ok{background:#1d3426;color:#a6e9bf}.cf li.hist{background:#3b3216;color:#ffe08a}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+.due{font-family:"Barlow Condensed";font-weight:800;font-size:18px;color:var(--amb);margin:8px 0}
+.acts{display:grid;gap:7px;margin-top:8px}
+.b{min-height:46px;border-radius:9px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;padding:6px 12px;text-align:left}
+.b.ok{background:#1f6b3d;border-color:#2f8a52}.b.bad{background:#7d2620;border-color:#a3362e}.b.col{background:#1d4f7a;border-color:#2f6ea3}.b.sel{outline:3px solid var(--hv)}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.cmp th,.cmp td{border-bottom:1px solid var(--ln);padding:6px 4px;text-align:left;vertical-align:top}.cmp th{color:var(--mut);font-weight:600}
+.row2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lbl{font-size:13px;color:var(--mut);margin:10px 0 4px}
+.cost{font-family:"Barlow Condensed";font-weight:800;font-size:20px;margin:8px 0}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false"><button class="x" id="sx" aria-label="Close">×</button><div id="sc"></div></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 0,#263038,#0d1012 70%);overflow:auto;padding:max(4vw,16px)}
+.ov[hidden]{display:none}
+.wrap{max-width:900px;margin:0 auto}
+.logo{font-size:clamp(46px,12vw,92px);color:var(--hv);text-shadow:0 4px 0 #8a6d00}
+.tag{font-size:18px;color:var(--mut);max-width:60ch;margin:10px 0 18px}
+.roles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.role{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px;text-align:left}
+.role h2{font-size:28px;margin-bottom:6px}.role p{margin:0 0 12px;color:var(--mut);font-size:15px}
+.role .go{min-height:48px;width:100%;border-radius:10px;border:0;background:var(--hv);color:#111;font-family:"Barlow Condensed";font-weight:800;font-size:21px}
+.role.ut .go{background:var(--blu);color:#fff}
+.role .go+.go{margin-top:8px}.role .go.alt2{background:var(--pn2);color:var(--ink);border:1px solid var(--ln);font-size:18px;min-height:44px}
+.qnote{font-size:14px;color:var(--mut);margin:12px 0 0}
+.wbig.win{color:var(--grn);text-shadow:0 0 30px #3fbf6f88}
+.grade{font-family:Bangers,"Barlow Condensed";font-size:64px;color:var(--hv);line-height:1;margin-top:8px}
+.pow.good::before{background:var(--grn)}.pow.good span{color:#fff}
+.pow.combo::before{background:#ff5fa2}.pow.combo span{color:#fff}
+#sCombo{color:#ff5fa2;font-weight:800;margin-left:4px}
+details{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-top:12px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+details li{margin-bottom:5px;font-size:15px}
+.small{font-size:13px;color:var(--mut)}
+.wasted{text-align:center;padding-top:6vh}
+.wbig{display:inline-block;font-size:clamp(54px,14vw,120px);color:var(--red);background:#000c;padding:4px 30px;transform:skew(-6deg);text-shadow:0 0 30px #e5372b88;animation:slam .5s ease-out}
+@keyframes slam{from{transform:skew(-6deg) scale(2.2);opacity:0}to{transform:skew(-6deg) scale(1);opacity:1}}
+.wsub{font-size:19px;max-width:56ch;margin:16px auto}
+.grid2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));text-align:left;margin-top:16px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px}
+.card h3{font-size:22px;margin-bottom:8px;color:var(--hv)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #2a3238;font-size:15px}.kv b{white-space:nowrap}
+.lbf label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}.lbr{display:flex;gap:8px}.lbr input{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--ln);background:#11161a;color:var(--ink);font:16px Barlow,sans-serif;padding:0 10px}.lbr button{min-height:44px;border-radius:8px;border:0;background:var(--hv);color:#111;font-family:"Barlow Condensed";font-weight:800;font-size:18px;padding:0 14px}.lbr button:disabled{opacity:.5}.lbf{margin-bottom:10px}
+.lbt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.lbt .mini.on{background:var(--hv);color:#111;border-color:var(--hv)}
+.lb{counter-reset:r;margin:0;padding:0;list-style:none}.lb li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #2a3238;font-size:15px}.lb li::before{counter-increment:r;content:counter(r);width:24px;color:var(--mut)}.lb li span{flex:1}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btns button{min-height:48px;padding:0 20px;border-radius:10px;border:0;background:var(--hv);color:#111;font-family:"Barlow Condensed";font-weight:800;font-size:20px}
+.btns button.alt{background:var(--pn2);color:var(--ink);border:1px solid var(--ln)}
+</style>
+<style>
+.coach{position:fixed;inset:0;z-index:40}
+.coach[hidden]{display:none}
+.spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(5,8,10,.74);border:2px solid var(--hv);transition:all .25s;pointer-events:none}
+.spot.none{left:50%!important;top:50%!important;width:0!important;height:0!important;border:0}
+.tip{position:fixed;width:min(340px,92vw);background:var(--pn);border:1px solid var(--hv);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px #000a;transition:top .25s,left .25s}
+.tip p{margin:0 0 10px;font-size:16px}.tip b{color:var(--hv)}
+.tip .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tip .n{font-size:13px;color:var(--mut)}
+.tip button{min-height:44px;border-radius:8px;padding:0 14px;font-weight:600;border:1px solid var(--ln);background:var(--pn2)}
+.tip button.go{background:var(--hv);color:#111;border-color:var(--hv);font-family:"Barlow Condensed";font-weight:800;font-size:18px}
+.linkb{background:none;border:0;color:var(--hv);text-decoration:underline;min-height:44px;padding:0;font-size:15px}
+</style>
+<div class="coach" id="coach" hidden><div class="spot" id="spot"></div><div class="tip" id="tip" role="dialog" aria-live="polite"><p id="tipT"></p><div class="row"><button id="tipSkip">Skip tutorial</button><span class="n" id="tipN"></span><button class="go" id="tipNext">Next</button></div></div></div>
+<div class="ov" id="start"><div class="wrap">
+ <h1 class="logo">Permit Panic</h1>
+ <p class="tag">Street works coordination, sped up and dramatised. England permit rules, a town that never stops digging, and three needles that only go one way.</p>
+ <div class="roles">
+  <div class="role"><h2>Highway Authority</h2><p>You're the coordinator. Grant, refuse, condition or merge permit applications before they deem. Spot dodgy variations and "emergencies". Schedule your own resurfacing and protect it with Section 58. Keep the public, the utilities and the council off your back.</p><button class="go" data-go="ha" data-q="1">Quick shift · 10 days</button><button class="go alt2" data-go="ha">Endless career</button></div>
+  <div class="role ut"><h2>Utility (Drippington Water)</h2><p>You're the water company's works planner. Leaks, new connections and mains renewals all have deadlines. Get permits through, dodge clashes and lane rental, decide when to overrun, and try not to let a leak turn into a burst.</p><button class="go" data-go="ut" data-q="1">Quick shift · 12 days</button><button class="go alt2" data-go="ut">Endless career</button></div>
+ </div>
+ <p class="qnote">Quick shift: about 7 minutes, busy from the first minute, combos for good calls, and a big Friday rush to finish. Survive it to get a grade. Endless career is the slow-burn version.</p>
+ <details><summary>The rules this is built on</summary><ul>
+  <li><b>Permit categories</b> (TMA 2004 permit schemes): Minor 3 days' notice, Standard 10 days, Major 3 months (squashed to 15 game days here), Immediate starts first and applies within 2 hours.</li>
+  <li><b>Response periods</b>: 2 days for Minor and Immediate, 5 for Standard and Major. Miss it and the permit is <b>deemed</b> granted, on whatever terms they asked for.</li>
+  <li><b>Variations</b> can change dates, duration and traffic management. Read the whole thing, not just the description.</li>
+  <li><b>Section 74</b> overrun charges, <b>lane rental</b> on the busiest street, <b>Section 58</b> restrictions after resurfacing, <b>FPNs</b> for permit breaches and wrong categories, and <b>collaborative works</b> to share one dig.</li>
+  <li class="small">Fees, charges and timescales are approximate or invented for gameplay. One game day is one working day.</li>
+ </ul></details>
+ <p><button class="linkb" id="tutReset">Show the tutorial again next game</button></p>
+ <p class="small">Made by <a href="/projects/permit-panic/" style="color:var(--hv)">Kevin Ferguson</a> · <a href="/" style="color:var(--hv)">kfergusonuk.github.io</a></p>
+ <details id="lbStart"><summary>Leaderboard</summary><div id="lbS" class="small">Loading…</div></details>
+</div></div>
+
+<div class="ov" id="end" hidden><div class="wrap wasted">
+ <div class="wbig cond" id="eBig">LOST CONTROL</div>
+ <p class="wsub" id="eSub"></p>
+ <div class="grid2">
+  <div class="card"><h3>Your shift</h3><div id="eStats"></div></div>
+  <div class="card"><h3 id="eOtherH">Meanwhile, on the other side</h3><div id="eOther"></div></div>
+  <div class="card"><h3>Leaderboard</h3><form id="lbForm" class="lbf" hidden><label for="lbName">Your name for the leaderboard</label><div class="lbr"><input id="lbName" maxlength="20" autocomplete="nickname" placeholder="e.g. Kev from NEJAG"><button type="submit">Post score</button></div><p id="lbMsg" class="small" aria-live="polite"></p></form><div id="eLb" class="small">Loading…</div></div>
+ </div>
+ <div class="btns"><button id="eAgain">Go again</button><button class="alt" id="eSwap">Swap sides</button><button class="alt" id="eMenu">Menu</button></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fm=n=>(n<0?'-£':'£')+Math.abs(Math.round(n)).toLocaleString('en-GB');
+const N=12;
+
+/* ---------- Town ---------- */
+const STREETS=[
+ ['High Street','h',5,0,11,{ts:1,lr:1,w:3}],['Station Road','v',5,0,11,{ts:1,w:2.6}],
+ ['Market Street','h',1,0,11,{w:1.6}],['Mill Road','h',9,0,11,{w:1.6}],
+ ['Church Lane','v',1,1,9,{w:1}],['Bridge Street','v',9,0,11,{ts:1,w:2.2}],
+ ['Elm Grove','h',3,1,5,{w:.7}],['Park View','v',3,5,9,{w:.7}],
+ ['School Road','h',7,5,9,{w:1.2}],['Quarry Lane','h',11,5,11,{w:.9}]
+].map(([name,d,k,a,b,o],i)=>{const cells=[];for(let x=a;x<=b;x++)cells.push(d==='h'?[x,k]:[k,x]);return{i,name,d,cells,ts:!!o.ts,lr:!!o.lr,w:o.w,s58:-1}});
+const ROAD=new Map();
+STREETS.forEach(s=>s.cells.forEach(([c,r])=>{const k=r*N+c;ROAD.set(k,[...(ROAD.get(k)||[]),s.i])}));
+STREETS.forEach(s=>{s.own=s.cells.filter(([c,r])=>ROAD.get(r*N+c).length===1);s.nb=[...new Set(s.cells.flatMap(([c,r])=>ROAD.get(r*N+c)).filter(j=>j!==s.i))]});
+const PARK=new Set(),SCHOOL=new Set();
+for(let c=6;c<=8;c++)for(let r=2;r<=4;r++)PARK.add(r*N+c);
+for(let c=6;c<=8;c++)SCHOOL.add(8*N+c);
+for(let c=10;c<=11;c++)for(let r=6;r<=8;r++)PARK.add(r*N+c);
+
+const PROM={bw:{n:'Drippington Water',t:'Water',c:'#3a8dde',k:'W'},vp:{n:'Ohm My! Electricity',t:'Electricity',c:'#f0b429',k:'E'},hg:{n:'Whiffco Gas',t:'Gas',c:'#ef6b3a',k:'G'},lf:{n:'Trenchfast Fibre',t:'Telecoms',c:'#a66de0',k:'T'},ha:{n:'Council Highways',t:'Highways',c:'#e8eef2',k:'H'}};
+const CAT={minor:{l:'Minor',notice:3,resp:2,dur:[1,3],fee:65},standard:{l:'Standard',notice:10,resp:5,dur:[3,7],fee:130},major:{l:'Major',notice:15,resp:5,dur:[8,13],fee:240},immediate:{l:'Immediate',notice:0,resp:2,dur:[1,4],fee:60}};
+const TM={none:['No c/w incursion',.35],inc:['Some c/w incursion',.6],gt:['Give and take',.8],sg:['Stop/go boards',1],tw:['Two-way signals',1.1],lane:['Lane closure',1.2],mw:['Multi-way signals',1.5],rc:['Road closure',2.1]};
+const TMK=Object.keys(TM);
+const TMBY={minor:['none','inc','gt'],standard:['gt','sg','tw','lane'],major:['tw','lane','mw','rc'],immediate:['inc','sg','tw']};
+const WHY={
+ Water:{minor:['Replace boundary box','Repair stop tap','Raise valve cover'],standard:['New supply for 6 houses','Replace sluice valve','Leak repair on 4" main'],major:['Mains renewal: 300m of 1960s cast iron'],imm:['Burst main: water across the carriageway','Loss of supply to 80 properties'],fake:['Replace meter (customer complained last month)','Planned valve exercise','Leak (no water visible in site photos)']},
+ Electricity:{minor:['Pole test and replace stay','Joint pit inspection'],standard:['New EV charger connection','LV cable diversion'],major:['11kV cable replacement'],imm:['Cable fault: 200 homes off supply','Exposed live cable after vehicle strike'],fake:['Pole leaning (slightly)','Reconnect after planned works','Meter upgrade (customer is quite insistent)']},
+ Gas:{minor:['Service alteration','Locate and repair'],standard:['Service relay x4','Governor maintenance'],major:['Iron mains replacement: 250m'],imm:['Gas escape reported','Smell of gas in cellar'],fake:['Smell of gas (reported by our own planner)','Valve box reset','Emergency service transfer (it is not)']},
+ Telecoms:{minor:['Pole install','Chamber lid replacement'],standard:['Fibre spine: 120m footway trench','Duct blockage clear'],major:['Full-fibre build: 400m'],imm:['Exchange cable cut by contractor','Hospital data line down'],fake:['Urgent: customer without broadband (since Tuesday)','Emergency fibre "spur"','Blocked duct (urgent, apparently)']}};
+const PRESS={Water:['Ofwat leakage target is behind','Developer handover date in 3 weeks','Customer has no water at the kitchen tap'],Electricity:['Ofgem guaranteed standard: compensation if the connection is late','New EV chargers: customer go-live date','Network running at risk after a fault'],Gas:['HSE iron mains programme deadline','Gas escapes must be made safe fast (Health and Safety)','Old iron main with a leak history'],Telecoms:['Gigabit subsidy milestone at quarter end','Contractor gang booked and paid for this week','400 homes waiting to go live']};
+const EARLYWHY=['Missed in planning: customer connection promised this week','Customer complaint escalated: meter exchange','Fibre drop for a business opening on Monday','Planner on leave and nobody submitted it','Contractor only available tomorrow'];
+const WX={snow:{n:'Heavy snow',tag:'HEAVY SNOW'},storm:{n:'Storm and heavy rain',tag:'STORM'}};
+function weatherHits(){const g=G,ha=g.mode==='ha',W=WX[g.wx.k];let slipped=0,stopped=0;
+ for(const w of g.works){if(w.cat==='immediate')continue;
+  if(w.status==='granted'&&w.start===g.day){w.start++;w.end++;slipped++;
+   if(ha&&w.prom!=='ha'&&conflicts(w).some(x=>x.type==='clash')){w.wxPending=true;w.wxDl=g.day+1}
+   if(!ha&&w.prom==='bw'){const j=g.jobs.find(j=>j.wid===w.id);if(j&&w.end>j.due)log(`The weather pushed your ${STREETS[w.st].name} job past its due day.`,'warn')}}
+  else if(w.status==='live'){stopped++;
+   if(ha){if(w.prom==='ha'||w.var)w.end++;else makeVar(w,'ext',1,`${W.n}: no progress possible today`)}
+   else if(w.prom==='bw'){w.end++;w.wxPending=true;w.wxDl=g.day}
+   else w.end++}}
+ log(`${W.n}. No works can progress today: ${stopped} site${stopped===1?'':'s'} stood down, ${slipped} start${slipped===1?'':'s'} slipped a day. Emergencies carry on.`,'warn')}
+function wxDecide(w,a){const g=G,S=STREETS[w.st],P=PROM[w.prom].n;w.wxPending=false;
+ if(a==='keep'){log(`${P} keeps the new dates on ${S.name}. That's a clash you've agreed to live with.`,'warn')}
+ else if(a==='later'){const cf=conflicts(w);const t=shiftTarget(w,cf);if(t){const d=t-w.start;w.start=t;w.end=t+w.dur-1;g.m.b+=2;g.st.waitDays+=d;g.score+=8;log(`${P} rebooked on ${S.name} for day ${t}, clear of the clash.`,'ok')}}
+ else if(a==='ext'){g.cash-=45;if(R()<.9){log(`Weather extension granted on ${S.name}. No overrun charges.`,'ok')}else{w.overrun=true;w.ext=(w.ext||0)+1;g.m.b+=3;log(`Weather extension refused on ${S.name}. Harsh, but you're overrunning.`,'bad')}}
+ else{w.overrun=true;w.ext=(w.ext||0)+1;g.m.b+=3;log(`No extension asked for on ${S.name}, so the snow day counts as an overrun. s74 charges apply.`,'bad')}}
+function selfInspect(w){const g=G,S=STREETS[w.st].name;if(g.sup<=0){toast('No supervisors left today.','warn');return}g.sup--;w.selfInsp=true;
+ if(w.defect){w.defSev=R()<.55?'minor':'major';w.defPending=true;w.defDl=g.day;log(`Your supervisor found ${w.defSev==='minor'?'a minor reinstatement defect':'a failed reinstatement'} on ${S}, before the council did.`,'ok');render();openSheet('def',w.id)}
+ else{g.score+=3;log(`Supervisor visit on ${S}: all good. Even the cones are straight.`);render()}}
+function defDecide(w,a){const g=G,S=STREETS[w.st].name;w.defPending=false;
+ if(a==='fix'){g.cash-=300;w.defect=false;gain(10*g.level);log(`Quick fix done on ${S}. No delay, no defect notice.`,'ok')}
+ else if(a==='redo'){const d=ri(1,2);g.cash-=1245;w.defect=false;w.end+=d;if(R()<.85){gain(12*g.level);log(`Reinstatement redone properly on ${S}. Variation for ${d} more day${d>1?'s':''} granted.`,'ok')}else{w.overrun=true;w.ext=(w.ext||0)+d;g.m.b+=3;log(`Reinstatement redone on ${S}, but the council refused the variation. You're overrunning.`,'bad')}}
+ else{w.leftDefect=true;log(`Left the defect on ${S}. Fingers crossed nobody looks too closely.`,'warn')}render()}
+const CHASE=['Missed in planning: customer connection promised for this week','Complaint escalated to the MD: customer still waiting for a meter','Valve job slipped through the cracks; network team needs it Friday','Councillor\'s constituent chasing a supply pipe repair','Forgot to book: hydrant replacement for the fire service'];
+const ADMIN=['Adding footway closed tickbox','Updated site contact number','Corrected typo in works description','Added photo of site','Changed agent reference','Updated TM plan reference'];
+const EXT_GOOD=['Unmarked cable found, not on records','Rock at depth, needs breaker','Bad weather stopped reinstatement','Third-party apparatus clash on site'];
+const EXT_WEAK=['Gang reallocated to another job','Materials delivered late','Supervisor on holiday','Waiting for a different subcontractor'];
+const EVN=['Town fair','Christmas market','Remembrance parade','Charity fun run','Farmers market','School sports day','Food festival'];
+
+let G=null,CS=0;
+const work=id=>G.works.find(w=>w.id===id);
+const active=w=>['app','granted','live'].includes(w.status);
+const overlaps=(a1,a2,b1,b2)=>a1<=b2&&b1<=a2;
+const imp=w=>TM[w.tm][1]*(w.cat==='major'?1.15:1)*(w.night?.35:1);
+function pois(l){let n=0,p=Math.exp(-l),s=p;const u=R();while(u>s&&n<8){n++;p*=l/n;s+=p}return n}
+function catPick(){const imm=.12+.02*G.level,r=R();return r<imm?'immediate':r<imm+.38?'minor':r<imm+.74?'standard':'major'}
+function pickStreet(){const t=STREETS.reduce((a,s)=>a+.6+s.w*.4,0);let r=R()*t;for(const s of STREETS){r-=.6+s.w*.4;if(r<=0)return s.i}return 0}
+function freeCell(st){const used=new Set(G.works.filter(w=>active(w)&&w.st===st).map(w=>w.cell.join()));const f=STREETS[st].own.filter(c=>!used.has(c.join()));return pick(f.length?f:STREETS[st].own)}
+
+function mkWork(prom,cat,o={}){
+ const st=o.st??pickStreet(),c=CAT[cat],t=PROM[prom].t;
+ const w={id:++G.nid,prom,st,cell:o.cell||freeCell(st),cat,tm:pick(TMBY[cat]),fw:R()<.4,night:false,dur:ri(...c.dur),start:0,end:0,status:'app',collab:null,appDay:G.day,deadline:G.day+c.resp,defect:R()<.22,insp:false,legit:true,why:'',press:'',var:null,overrun:false,hist:null};
+ if(STREETS[st].ts&&w.tm==='rc'&&R()<.5)w.tm='mw';
+ if(cat==='immediate'){w.legit=o.fake?false:R()>(.12+.03*G.level);w.why=o.why||pick(w.legit?WHY[t].imm:WHY[t].fake);w.start=G.day;w.status='live';w.immPending=G.mode==='ha';}
+ else{w.start=G.day+c.notice+ri(0,3);w.why=o.why||pick(WHY[t][cat])}
+ w.end=w.start+w.dur-1;w.press=o.press||pick(PRESS[t]);
+ if(G.mode==='ut'&&cat!=='immediate'){w.respDay=G.day+ri(1,c.resp);w.deemIt=R()<.12+.02*G.level}
+ G.works.push(w);return w}
+
+function conflicts(w,s=w.start,e=w.end){
+ const S=STREETS[w.st],out=[];
+ for(const o of G.works)if(o!==w&&o.st===w.st&&(o.status==='granted'||o.status==='live')&&o.id!==w.collab&&overlaps(s,e,o.start,o.end))out.push({type:'clash',o});
+ if(S.s58>=s)out.push({type:'s58'});
+ for(const ev of G.events)if(ev.st===w.st&&overlaps(s,e,ev.a,ev.b))out.push({type:'event',ev});
+ return out}
+const cfText=x=>x.type==='clash'?`Clash: ${PROM[x.o.prom].n} ${CAT[x.o.cat].l.toLowerCase()} works, days ${x.o.start}–${x.o.end} (${TM[x.o.tm][0]})`:x.type==='s58'?'Section 58 restriction':`${x.ev.name} on days ${x.ev.a}–${x.ev.b}`;
+function cfLi(w,x){if(x.type==='s58')return`<li>Section 58 restriction until day ${STREETS[w.st].s58}: freshly resurfaced</li>`;return`<li>${esc(cfText(x))}</li>`}
+function shiftTarget(w,cf){if(cf.some(x=>x.type==='s58'))return null;const b=cf.filter(x=>x.type!=='s58');if(!b.length)return null;return Math.max(...b.map(x=>x.type==='clash'?x.o.end:x.ev.b))+1}
+function collabCands(w){return G.works.filter(o=>o!==w&&o.st===w.st&&o.prom!==w.prom&&o.prom!=='ha'&&o.cat!=='immediate'&&(o.status==='app'||o.status==='granted')&&!o.collab&&!w.collab&&Math.abs(o.start-w.start)<=7)}
+function merge(w,p){w.collab=p.id;p.collab=w.id;const s=p.status==='granted'?p.start:Math.max(w.start,p.start);const d=Math.max(w.dur,p.dur)+1;for(const x of[w,p]){x.start=s;x.dur=d;x.end=s+d-1;x.status='granted';x.var=null}}
+
+/* ---------- Game setup ---------- */
+function newGame(mode,quick){
+ STREETS.forEach(s=>s.s58=-1);
+ G={mode,boss:0,sup:2,quick:!!quick,len:mode==='ut'?12:10,combo:0,day:1,level:1,score:0,m:{a:0,b:0,c:0},cash:mode==='ut'?(quick?12000:40000):0,works:[],jobs:[],events:[],fails:[],reapply:[],log:[],nid:0,speed:1,paused:false,over:false,run:true,insp:2,cong:STREETS.map(()=>0),scheme:null,nextScheme:quick?2:5,nextEvent:quick?3:9,tab:0,sheet:null,form:null,warned:{},
+  st:{deemed:0,collab:0,badRefuse:0,goodRefuse:0,waitDays:0,decided:0,condCost:0,clash:0,fpn:0,delay:0,ontime:0,late:0,bursts:0,caught:0,missed:0,lr:0,s74:0,sneakOK:0,sneakCaught:0,myDelay:0}};
+ const others=mode==='ha'?['bw','vp','hg','lf']:['vp','hg','lf'];
+ for(let i=0;i<3;i++){const w=mkWork(pick(others),pick(['minor','standard']));w.start=G.day-ri(0,1);w.end=w.start+w.dur-1;w.status='live';w.immPending=false;w.respDay=null}
+ for(let i=0;i<2;i++)mkWork(pick(others),'minor');
+ if(mode==='ut'){spawnJob('leak');spawnJob('connection')}
+ log(mode==='ha'?'Monday morning. Coffee in hand. The inbox is already filling up.':'Monday morning. Drippington Water planning office. The phone is ringing.');
+ $('#start').hidden=true;$('#end').hidden=true;$('#mapw').classList.remove('wasted');
+ acc=0;setSpd(1);tea(true);render();if(!tutGet()[mode])setTimeout(()=>startTour(mode),350)}
+
+function log(t,c=''){if(!G)return;G.log.unshift({d:G.day,t,c});if(G.log.length>80)G.log.pop();if(c==='bad'||c==='warn'||c==='ok')toast(t,c);if(c==='bad'){G.combo=0}if(c==='bad'||c==='warn'){const m=POW.find(([r])=>r.test(t));if(m)pow(m[1],STREETS.find(x=>t.includes(x.name)))}if(c==='ok'){const m=GOOD.find(([r])=>r.test(t));if(m)pow(m[1],STREETS.find(x=>t.includes(x.name)),'good')}}
+const GOOD=[[/challenge upheld/,'NICKED!'],[/^Nice catch/,'CAUGHT!'],[/^Collaboration/,'TEAMWORK!'],[/^No permit on .*: it was/,'NO PERMIT!'],[/^Your supervisor found/,'FOUND IT!'],[/^Quick fix done/,'SORTED!'],[/^Reinstatement redone properly/,'PROPER JOB!'],[/^You did .* a favour/,'FAVOUR!'],[/reinstatement caught/,'SPOTTED!'],[/^Job done on time/,'ON TIME!'],[/practically a hug/,'BOSS HAPPY!'],[/^Early start agreed/,'FAVOUR!'],[/resurfaced\. Section 58/,'SMOOTH!'],[/weak extension/,'NOPE!'],[/deemed\. Result/,'DEEMED (YAY)!']];
+function scored(f){const b=G.score;f();const d=G.score-b;if(d>0){G.score=b;gain(d)}else if(d<0)G.combo=0;render()}
+function gain(n){const m=Math.min(5,1+Math.floor(G.combo/3));G.score+=n*m;G.combo++;if(G.combo%3===0&&G.combo<=12)pow(`COMBO ×${Math.min(5,1+Math.floor(G.combo/3))}!`,null,'combo')}
+const POW=[[/^(Variation )?DEEMED/,'DEEMED!'],[/^Works in the middle of|^Your site is in the way/,'BUNTING!'],[/^Reinstatement failed/,'POTHOLE!'],[/has sunk/,'SUNK!'],[/^You missed the start date/,'CLAWED BACK!'],[/turned up on .* to find/,'CLASH!'],[/no real grounds/,'NO GROUNDS!'],[/freshly resurfaced/,'FRESH TARMAC!'],[/^Challenge rejected/,'IT WAS REAL!'],[/^Refused a genuine extension/,'HARSH!'],[/^You approved "/,'SNEAKED IN!'],[/^Refused on |^Variation refused/,'REFUSED!'],[/found a defect/,'DEFECT!'],[/challenged your "emergency"/,'FPN!'],[/has burst/,'SPLOOSH!'],[/^Missed the connection|missed its regulatory/,'LATE!'],[/read past/,'BUSTED!'],[/got away with it/,'DUPED!'],[/straight into a clash/,'CLASH INCOMING!'],[/honest admin change/,'PEDANT!'],[/went unreviewed/,'MISSED!'],[/^Boss: "Why/,'BOSS!'],[/^Heavy snow\. No works/,'SNOW DAY!'],[/^Storm and heavy rain\. No works/,'STORM!'],[/snow day counts as an overrun/,'OVERRUN!'],[/^Left the defect/,'GAMBLE!'],[/^Revoked /,'REVOKED!'],[/ deferred to day/,'DEFERRED!'],[/unpermitted works .* gone/,'GOT AWAY!'],[/at 75%/,'UH OH!'],[/^Friday, 4pm/,'FRIDAY RUSH!']];
+let powN=0;function pow(word,S,kind){const box=$('#mapw');if(!box||powN>=3)return;powN++;const e=document.createElement('div');e.className='pow'+(kind?' '+kind:'');let x=50,y=50;
+ if(S){const c=S.own[Math.floor(S.own.length/2)];x=(c[0]+.5)/N*100;y=(c[1]+.5)/N*100}x=clamp(x+(Math.random()*10-5),22,78);y=clamp(y+(Math.random()*8-4),16,84);
+ e.style.left=x+'%';e.style.top=y+'%';const sp=document.createElement('span');sp.textContent=word;e.appendChild(sp);box.appendChild(e);
+ box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');setTimeout(()=>{e.remove();powN--},1750)}
+let tT=0;function toast(t,c){const e=$('#toast');e.textContent=t;e.className='toast show '+(c==='warn'?'':c);clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('show'),3200)}
+
+/* ---------- Utility jobs ---------- */
+function spawnJob(kind){
+ if((!kind||kind==='leak')&&G.day>2&&R()<Math.min(G.quick?.5:.4,(G.quick?.045:.02)*G.day))kind='chase';
+ kind=kind||(R()<.45?'leak':R()<.75?'connection':'renewal');
+ const st=pickStreet(),j={id:++G.nid,kind,st,cell:freeCell(st),status:'open',wid:null,sev:1,started:false};
+ if(kind==='leak'){j.sev=R()<.55?1:2;j.cat=j.sev===1?'minor':'standard';j.dur=j.sev===1?ri(1,2):ri(3,4);j.due=G.day+(G.quick?(j.sev===1?ri(4,6):ri(5,8)):(j.sev===1?ri(6,9):ri(12,16)));j.text=j.sev===1?'Small leak in the footway':'Leak on the main: water surfacing in the road';j.press='Leakage target. Leave it past the due day and it bursts.'}
+ else if(kind==='connection'){j.cat='standard';j.dur=ri(3,5);j.due=G.day+10+(G.quick?ri(2,5):ri(6,12));j.text=`New connection: ${ri(2,12)} new homes`;j.press='Developer handover date. Miss it and you pay compensation and the regulator notices.'}
+ else if(kind==='chase'){j.cat=R()<.6?'minor':'standard';j.dur=j.cat==='minor'?ri(1,2):ri(2,3);j.due=G.day+(G.quick?ri(2,4):ri(2,5));j.text=pick(CHASE);j.press=`Not an emergency, but the boss wants it done by day ${j.due}. Normal notice is ${CAT[j.cat].notice} days. Your call.`}
+ else{j.cat='major';j.dur=ri(9,12);j.due=G.day+15+ri(10,18);j.text='Mains renewal: 1950s cast-iron main';j.press='Regulatory commitment in the business plan. It must be delivered.'}
+ G.jobs.push(j);log(`New job: ${j.text} on ${STREETS[st].name}, due day ${j.due}.`);return j}
+
+/* ---------- Day tick ---------- */
+function tick(){
+ const g=G,ha=g.mode==='ha';g.day++;const pl=g.level;g.level=1+Math.floor((g.day-1)/(g.quick?2:8));if(g.level>pl)log(LVL[g.level]||`Level ${g.level}: it gets busier.`,g.level>=3?'bad':'warn');g.insp=2+Math.floor(g.level/2);
+ const others=ha?['bw','vp','hg','lf']:['vp','hg','lf'];
+ const ramp=g.day>=3?Math.min(2.5,.15*(g.day-2)):0;const rush=g.quick&&g.day===g.len;let n=g.quick?pois(ha?.9+.35*(g.day-1):.5+.2*(g.day-1)):pois(ha?.5+ramp+.25*(g.level-1):.35+ramp*.5+.15*(g.level-1));
+ if(rush){n=Math.round(n*1.6)+2;log('Friday, 4pm. Everyone wants their permit before the weekend.','warn')}
+ for(let i=0;i<n;i++)mkWork(pick(others),catPick());
+ if(ha&&g.day>=(g.quick?4:10)&&R()<Math.min(.4,(g.quick?.1:.02)*(g.day-(g.quick?3:9)))){const o=pick(others.filter(x=>x!=='ha'));const w=mkWork(o,R()<.6?'minor':'standard');w.status='live';w.start=g.day;w.end=g.day+ri(1,3);w.dur=w.end-w.start+1;w.noPermit=true;w.respDay=null;w.defect=R()<.45;w.why=pick(['Unidentified excavation','Barriers up, nobody about','Trench in the footway','Van, cones and a hole'])}
+ for(const w of g.works)if(w.noPermit&&w.status==='live'&&!w.reported&&g.day>w.start){w.reported=true;log(`Public report: works with no sign of a permit on ${STREETS[w.st].name}.`,'warn')}
+ if(ha&&g.day>2&&R()<Math.min(.6,(g.quick?.07:.03)*g.day)){const w=mkWork(pick(others.filter(x=>x!=='ha')),R()<.6?'minor':'standard');w.early=true;w.start=g.day+ri(1,2);w.end=w.start+w.dur-1;w.deadline=g.day+1;w.why=pick(EARLYWHY);w.press=`They missed it. They want day ${w.start}; normal notice would be day ${w.appDay+CAT[w.cat].notice}.`}
+ g.reapply=g.reapply.filter(r=>{if(r.day>g.day)return true;
+  if(r.emerg&&ha){const w=mkWork(r.prom,'immediate',{st:r.st,fake:true,why:pick(WHY[PROM[r.prom].t].fake)});w.hist=`You refused ${PROM[r.prom].n} on this street on day ${r.ref}: “${r.why}”`}
+  else mkWork(r.prom,r.cat,{st:r.st});return false});
+ if(g.scheme&&g.scheme.wid){const sw=work(g.scheme.wid);if(sw&&sw.start>g.day&&R()<.35){const w=mkWork(pick(others),R()<.6?'minor':'standard',{st:sw.st});w.press='Get in before the Section 58 lands. Everyone else is.';}}
+ if(!ha){if(g.quick){for(let i=pois(.8+.16*g.day+(rush?1.5:0));i>0;i--)spawnJob(R()<.55?'leak':null)}else if(R()<.3+.12*g.level+Math.min(.4,ramp*.15))spawnJob()}
+ // weather
+ if(g.wx&&g.wx.day<g.day)g.wx=null;
+ if(g.wxNext&&g.wxNext.day===g.day){g.wx=g.wxNext;g.wxNext=null;weatherHits()}
+ else if(!g.wxNext&&!g.wx&&g.day>=(g.quick?3:9)&&R()<Math.min(g.quick?.35:.2,(g.quick?.06:.012)*(g.day-(g.quick?2:8)))){const k=R()<.5?'snow':'storm';g.wxNext={k,day:g.day+1};log(`Met Office warning: ${WX[k].n.toLowerCase()} tomorrow. Expect delays.`,'warn')}
+ // decisions
+ for(const w of g.works){
+  if(ha){
+   if(w.status==='app'&&g.day>w.deadline){w.status='granted';w.deemed=true;g.cash+=0;g.m.c+=6+g.level*.5;g.st.deemed++;log(`DEEMED: ${PROM[w.prom].n} on ${STREETS[w.st].name}. No conditions, no say.`,'bad')}
+   if(w.immPending&&g.day>w.deadline){w.immPending=false;g.m.c+=3;g.st.deemed++;log(`Immediate works on ${STREETS[w.st].name} went unreviewed.`,'warn')}
+   if(w.wxPending&&g.day>w.wxDl){wxDecide(w,'keep');g.m.c+=2}
+   if(w.var&&g.day>w.var.dl){applyVar(w,true);g.m.c+=4;g.st.deemed++;log(`Variation DEEMED on ${STREETS[w.st].name}${w.var_sneak?' (and it was a sneaky one)':''}.`,'bad')}
+  }else if(w.status==='app'&&w.respDay&&g.day>=w.respDay)aiDecide(w);
+ }
+ // cheeky / admin variations (HA)
+ if(ha)for(const w of g.works)if((w.status==='granted'||w.status==='live')&&w.prom!=='ha'&&!w.var&&R()<(.035+.01*g.level)*(g.quick?2:1))makeVar(w,R()<.5+.03*g.level?'sneak':'admin');
+ // works progress
+ for(const w of g.works){
+  if(w.status==='granted'&&w.start<=g.day){w.status='live';onStart(w)}
+  if(w.status==='live'){
+   if(w.overrun&&g.day>w.end-(w.ext||0)){const c=STREETS[w.st].ts?500:250;if(ha){g.cash+=c}else if(w.prom==='bw'){g.cash-=c;g.st.s74+=c}}
+   for(const ev of g.events)if(ev.st===w.st&&g.day>=ev.a&&g.day<=ev.b){if(ha){g.m.a+=4;log(`Works in the middle of the ${ev.name} on ${STREETS[w.st].name}. Bunting meets barriers.`,'bad')}else if(w.prom==='bw'){g.m.b+=5;log(`Your site is in the way of the ${ev.name}. The council is not amused.`,'bad')}}
+   if(!ha&&w.prom==='bw')liveCost(w);
+   if(g.day>w.end&&!(w.var&&w.var.kind==='ext')&&!w.ovPending){
+    if(!w.ovAsked&&w.prom!=='ha'&&R()<.14+.03*g.level){w.ovAsked=true;const ext=ri(1,3+(g.level>4));
+     if(ha)makeVar(w,'ext',ext);else if(w.prom==='bw'){w.ovPending=true;w.ovDl=g.day+1;w.ext=ext;log(`Your crew on ${STREETS[w.st].name} needs ${ext} more day${ext>1?'s':''}. Decide.`,'warn')}else{w.end+=ext}}
+    else finish(w)}
+  }
+ }
+ if(!ha)utJobs();
+ // failures
+ g.fails=g.fails.filter(f=>{if(f.day>g.day)return true;const S=STREETS[f.st];
+  if(ha){g.m.a+=6;g.score-=5;log(`Reinstatement failed on ${S.name}: a pothole the size of a bath. ${PROM[f.prom].n} must come back.`,'bad');mkWork(f.prom,'minor',{st:f.st,why:'Remedial: failed reinstatement',press:'Defect notice from the council'})}
+  else if(f.prom==='bw'){g.m.b+=5;g.cash-=1500;log(`Your reinstatement on ${S.name} has sunk. Remedial dig at your cost.`,'bad')}return false});
+ // HA scheme and events
+ if(ha){if(!g.scheme&&g.day>=g.nextScheme){const c=STREETS.filter(s=>s.s58<g.day&&!s.ts||R()<.3);const s=pick(c.length?c:STREETS);g.scheme={st:s.i,by:g.day+(g.quick?4:8),dur:ri(5,7),wid:null};log(`Your resurfacing scheme for ${s.name} needs a start date by day ${g.scheme.by}.`,'warn')}
+  if(g.scheme&&!g.scheme.wid&&g.day>g.scheme.by){g.m.c+=20;log(`You missed the start date for ${STREETS[g.scheme.st].name} resurfacing. Funding clawed back. Cabinet Member: "disappointed".`,'bad');g.scheme=null;g.nextScheme=g.day+12}}
+ if(g.day>=g.nextEvent){const s=pickStreet(),a=g.day+(g.quick?ri(1,3):ri(5,9));const ev={st:s,a,b:a+ri(1,2),name:pick(EVN)};g.events.push(ev);g.nextEvent=g.day+(g.quick?ri(3,4):ri(9,14)-Math.min(4,g.level));log(`Diary: ${ev.name} on ${STREETS[s].name}, days ${ev.a}–${ev.b}. Keep it clear.`)}
+ g.events=g.events.filter(e=>e.b>=g.day);
+ // congestion and meters
+ const d=congestion();g.st.delay+=d*120;
+ if(ha){g.m.a+=(d*.75-2.2)*(1+.07*(g.level-1));g.m.b-=.8;g.m.c-=.4;g.score+=g.m.a<60?3*g.level:g.level;g.insp=2+Math.floor(g.level/2)}
+ else{g.m.a-=.35;g.m.b-=.6;g.cash+=g.quick?2000+150*g.level:3000+300*g.level;g.score+=2*g.level}
+ g.m.a=clamp(g.m.a,0,100);g.m.b=clamp(g.m.b,0,100);if(!ha)g.boss=Math.max(0,g.boss-.5);if(!ha)g.sup=2+Math.floor(g.level/3);g.m.c=ha?clamp(g.m.c,0,100):clamp(Math.max(-g.cash/400,g.boss),0,100);
+ g.works=g.works.filter(w=>active(w)||(w.doneDay&&g.day-w.doneDay<2));
+ g.jobs=g.jobs.filter(j=>j.status!=='done'||g.day-j.doneDay<2);
+ warnings();checkFail();if(!g.over&&g.quick&&g.day>=g.len+1){gameOver(null,true);return}render();if(!g.over)hints()}
+
+function onStart(w){const g=G;const same=g.works.filter(o=>o!==w&&o.status==='live'&&o.st===w.st&&o.id!==w.collab);
+ if(same.length&&g.mode==='ha'){g.m.b+=6;g.m.a+=3;g.st.clash++;log(`${PROM[w.prom].n} turned up on ${STREETS[w.st].name} to find ${PROM[same[0].prom].n} already there. Two gangs, one road, a lot of swearing.`,'bad')}
+ if(w.prom==='bw'&&g.mode==='ut'){const j=g.jobs.find(j=>j.wid===w.id);if(j){j.status='live';j.started=true}}}
+function finish(w){const g=G;w.status='done';w.doneDay=g.day;const S=STREETS[w.st];
+ if(w.noPermit){g.m.a+=2;log(`The unpermitted works on ${S.name} have packed up and gone. Nobody ever applied, and nobody got fined.`,'warn')}
+ if(w.prom==='ha'){S.s58=g.day+60;g.score+=40;g.m.c=Math.max(0,g.m.c-10);log(`${S.name} resurfaced. Section 58 restriction in force until day ${S.s58}. Lovely.`,'ok');g.scheme=null;g.nextScheme=g.day+12;return}
+ if(w.defect&&!w.insp&&!(w.leftDefect&&R()<.4))g.fails.push({day:g.day+ri(4,12),st:w.st,prom:w.prom});
+ if(g.mode==='ut'&&w.prom==='bw'){const j=g.jobs.find(j=>j.wid===w.id);if(j){j.status='done';j.doneDay=g.day;if(j.kind==='burst'){g.score+=5}else if(j.kind==='chase'&&g.day<=j.due+1){g.boss=Math.max(0,g.boss-8);gain(25*g.level);g.st.ontime++;log(`Chaser done on time on ${S.name}. Boss: "Good." That's practically a hug.`,'ok')}else if(g.day<=j.due+1){gain(20*g.level+(w.collab?10:0));g.st.ontime++;log(`Job done on time: ${j.text} on ${S.name}.`,'ok')}else{g.score+=5;g.st.late++;log(`Job done, but late: ${j.text}.`)}}}}
+function congestion(){const g=G,load=STREETS.map(()=>0),cnt=STREETS.map(()=>0),seen=new Set();let mine=0;
+ for(const w of g.works)if(w.status==='live'){if(w.collab&&seen.has(w.collab))continue;seen.add(w.id);let v=imp(w)*(w.collab?1.25:1);load[w.st]+=v;cnt[w.st]++;if(w.prom==='bw')mine+=v*STREETS[w.st].w}
+ for(let i=0;i<load.length;i++)if(cnt[i]>1)load[i]*=1+.6*(cnt[i]-1);
+ const tot=load.slice();STREETS.forEach((s,i)=>{if(load[i]>.9&&(s.ts||load[i]>2))s.nb.forEach(n=>tot[n]+=load[i]*.22)});
+ g.cong=tot;g.st.myDelay+=mine*120;return tot.reduce((a,v,i)=>a+v*STREETS[i].w,0)}
+function warnings(){const g=G,ha=g.mode==='ha';const L=ha?{a:'Public anger is at 75%. The local paper is sniffing around.',b:'Utilities are at 75%. Someone has cc\'d the DfT.',c:'The council is at 75%. Your manager has booked a "catch-up".'}:{a:'Regulator pressure at 75%. Ofwat has asked for "a short note".',b:'Council relations at 75%. Your permits are going to the bottom of the pile.',c:'Boss pressure at 75%. There is a meeting in your calendar called "Quick chat".'};
+ for(const k of'abc'){if(g.m[k]>=75&&!g.warned[k]){g.warned[k]=1;log(L[k],'bad')}if(g.m[k]<60)g.warned[k]=0}}
+
+/* ---------- HA decisions ---------- */
+function haDecide(w,a,o){const g=G,S=STREETS[w.st],P=PROM[w.prom].n;const cf=conflicts(w);g.st.decided++;
+ if(w.early&&a==='normal'){const d=w.appDay+CAT[w.cat].notice;w.start=d;w.end=d+w.dur-1;w.early=false;g.cash+=CAT[w.cat].fee;w.status='granted';g.m.b+=1;g.st.waitDays+=d-g.day;const cf2=conflicts(w);if(cf2.length){log(`Granted ${P} from the normal date on ${S.name}, but that lands on a clash.`,'warn')}else{g.score+=10;log(`Early start declined; ${P} can start on day ${d} instead. Fair and by the book.`)}return}
+ if(w.early&&a==='refuse'){w.status='refused';if(cf.length){g.score+=8;g.st.goodRefuse++;log(`Refused ${P}'s early start on ${S.name}: something's already booked.`,'ok')}else{g.m.b+=2;g.st.waitDays+=ri(3,6);log(`Refused ${P}'s early start on ${S.name}. Your call; they'll be late and they know it.`)}if(R()<.6)g.reapply.push({day:g.day+1,prom:w.prom,cat:w.cat,st:w.st});return}
+ if(w.early&&!cf.length&&(a==='grant'||a==='night')){g.m.b=Math.max(0,g.m.b-3);g.score+=4;log(`You did ${P} a favour on ${S.name}. They'll remember. Probably.`,'ok')}
+ if(a==='refuse'){w.status='refused';
+  if(cf.length){g.m.b+=3;g.score+=8;g.st.goodRefuse++;log(`Refused ${P} on ${S.name}. Valid grounds; they'll re-plan.`,'ok')}
+  else{g.m.b+=10;g.score-=5;g.st.badRefuse++;g.st.waitDays+=ri(5,10);log(`Refused ${P} on ${S.name} with no real grounds. They're escalating.`,'bad')}
+  if(R()<.75){const emerg=R()<.45;g.reapply.push({day:g.day+(emerg?ri(1,4):ri(2,5)),prom:w.prom,cat:w.cat,st:w.st,emerg,ref:g.day,why:w.why})}
+  return}
+ g.cash+=CAT[w.cat].fee;
+ if(a==='collab'){const p=work(o);if(!p||!active(p)){toast('That partner has gone.','warn');return}if(p.status==='app')g.cash+=CAT[p.cat].fee;merge(w,p);g.m.b=Math.max(0,g.m.b-6);g.score+=30;g.st.collab++;log(`Collaboration: ${P} and ${PROM[p.prom].n} share one dig on ${S.name}. Everyone's happy. Briefly.`,'ok');return}
+ if(a==='night'){w.night=true;w.dur+=1;w.end=w.start+w.dur-1;if(!S.lr)g.m.b+=2;g.st.condCost+=700*w.dur}
+ if(a==='shift'){const t=shiftTarget(w,cf);const d=t-w.start;w.start=t;w.end=t+w.dur-1;g.m.b+=d>7?5:3;g.st.waitDays+=d}
+ w.status='granted';const cf2=conflicts(w);
+ if(cf2.some(x=>x.type==='s58')){g.m.c+=10;g.score-=10;log(`You granted a dig on freshly resurfaced ${S.name}. The Cabinet Member has noticed.`,'bad')}
+ else if(cf2.some(x=>x.type==='clash')){log(`Granted ${P} on ${S.name} straight into a clash. See you on day ${w.start}.`,'warn')}
+ else{g.score+=a==='grant'?10:12;log(`Granted ${P} on ${S.name}${w.night?' (night working)':''}.`)}}
+function immDecide(w,a){const g=G,P=PROM[w.prom].n,S=STREETS[w.st];w.immPending=false;g.st.decided++;
+ if(a==='accept'){g.cash+=60;if(w.legit){g.score+=8;log(`Immediate works accepted on ${S.name}.`)}else{g.score-=4;log(`${P} got away with it on ${S.name}: "${w.why}" was never an emergency. They skipped the notice period and the queue.`,'warn')}return}
+ if(!w.legit){g.cash+=500;g.score+=25+(w.hist?10:0);g.st.fpn++;g.st.caught++;g.m.c=Math.max(0,g.m.c-3);w.status='done';w.doneDay=g.day;log(`Category challenge upheld on ${S.name}. FPN £500. ${P} is off site and re-applying properly.`,'ok');g.reapply.push({day:g.day+1,prom:w.prom,cat:'minor',st:w.st})}
+ else{g.m.b+=10;g.score-=5;log(`Challenge rejected: it really was a "${w.why}". ${P} is livid.`,'bad')}}
+function makeVar(w,kind,ext,why){const g=G;if(w.noPermit)return;const v={kind,dl:g.day+2,ch:{}};
+ if(kind==='ext'){v.good=why?true:R()<.55;v.desc=`Extension: ${why||pick(v.good?EXT_GOOD:EXT_WEAK)}`;v.ch.end=w.end+ext;v.dl=g.day+1}
+ else{v.desc=pick(ADMIN);if(v.desc.includes('footway'))v.ch.fw=true;
+  if(kind==='sneak'){const r=R();if(r<.4||w.status==='live')v.ch.end=w.end+ri(2,5);if(r>=.3){const i=TMK.indexOf(w.tm);const j=Math.min(TMK.length-1,i+ri(2,4));if(j!==i)v.ch.tm=TMK[j];else v.ch.end=w.end+ri(2,4)}
+   if(w.status==='granted'&&R()<.25)v.ch.start=Math.max(g.day+1,w.start-2)}}
+ w.var=v;if(kind==='sneak')w.var_sneak=true}
+function applyVar(w,deemed){const v=w.var;if(!v)return;const c=v.ch;
+ if(c.start!=null){w.start=c.start}if(c.end!=null){w.end=c.end}if(c.tm)w.tm=c.tm;if(c.fw)w.fw=true;w.dur=w.end-w.start+1;w.var=null}
+function varDecide(w,a){const g=G,v=w.var,S=STREETS[w.st],P=PROM[w.prom].n;g.st.decided++;
+ if(v.kind==='ext'){if(a==='grant'){g.cash+=45;g.score+=v.good?6:2;applyVar(w);log(`Extension granted on ${S.name}.`)}
+  else{const ext=v.ch.end-w.end;w.end=v.ch.end;w.ext=ext;w.overrun=true;w.var=null;if(v.good){g.m.b+=6;log(`Refused a genuine extension on ${S.name}. They're still there, now paying s74, and now cross.`,'bad')}else{g.score+=10;log(`Refused a weak extension on ${S.name}. Section 74 overrun charges apply.`,'ok')}}return}
+ const sneaky=v.kind==='sneak';
+ if(a==='grant'){g.cash+=45;if(sneaky){g.score-=5;g.m.c+=3;const what=v.ch.tm?`a switch to ${TM[v.ch.tm][0].toLowerCase()}`:'extra days';log(`You approved "${v.desc}" on ${S.name}. It also contained ${what}. ${P} thanks you warmly.`,'bad')}else{g.score+=5;log(`Variation approved on ${S.name}.`)}applyVar(w)}
+ else{w.var=null;if(sneaky){g.score+=20;g.st.caught++;log(`Nice catch. "${v.desc}" was hiding ${v.ch.tm?TM[v.ch.tm][0].toLowerCase():'extra days'}. Refused.`,'ok')}else{g.m.b+=4;log(`Refused an honest admin change on ${S.name}. ${P} is baffled.`,'warn')}}}
+function inspect(w){const g=G;if(g.insp<=0){toast('No inspectors left today.','warn');return}g.insp--;w.insp=true;
+ if(w.noPermit){w.status='done';w.doneDay=g.day;g.cash+=500;g.score+=25;g.st.fpn++;g.st.np=(g.st.np||0)+1;g.m.c=Math.max(0,g.m.c-3);log(`No permit on ${STREETS[w.st].name}: it was ${PROM[w.prom].n}. FPN £500, works stopped, and they're applying properly.`,'ok');g.reapply.push({day:g.day+1,prom:w.prom,cat:'minor',st:w.st});render();return}
+ if(w.defect){w.defect=false;g.score+=15;g.cash+=50;g.m.b+=1;log(`Inspection on ${STREETS[w.st].name}: defective reinstatement caught before it failed.`,'ok')}else{g.score+=2;log(`Inspection on ${STREETS[w.st].name}: all good. Cones straight, even.`)}render()}
+function revokeFor(d){const g=G,sc=g.scheme;const cf=conflicts({st:sc.st,id:-1},d,d+sc.dur-1).filter(x=>x.type==='clash'&&x.o.status==='granted'&&x.o.prom!=='ha');
+ for(const x of cf){const o=x.o;o.status='refused';o.revoked=true;g.m.b+=6;g.st.revoked=(g.st.revoked||0)+1;g.st.waitDays+=ri(4,8);g.reapply.push({day:g.day+ri(2,4),prom:o.prom,cat:o.cat,st:o.st});
+  log(`Revoked ${PROM[o.prom].n}'s permit on ${STREETS[o.st].name} to make way for resurfacing. They are not happy and will resubmit.`,'bad')}}
+function deferScheme(){const g=G,sc=g.scheme;sc.by+=6;g.m.c+=sc.deferred?12:8;sc.deferred=(sc.deferred||0)+1;log(`Resurfacing on ${STREETS[sc.st].name} deferred to day ${sc.by}. The Cabinet Member asks why the road "still looks like that".`,'bad')}
+function schedule(d){const g=G,sc=g.scheme;const w={id:++g.nid,prom:'ha',st:sc.st,cell:freeCell(sc.st),cat:'major',tm:'rc',fw:true,night:false,dur:sc.dur,start:d,end:d+sc.dur-1,status:'granted',collab:null,why:'Carriageway resurfacing',press:'',var:null};g.works.push(w);sc.wid=w.id;
+ log(`Resurfacing booked on ${STREETS[sc.st].name} from day ${d}. The utilities will want to be in before the S58 starts.`,'ok')}
+
+/* ---------- Utility side ---------- */
+function aiDecide(w){const g=G,S=STREETS[w.st],mine=w.prom==='bw';const say=(t,c)=>{if(mine)log(t,c)};
+ if(w.early){const cf=conflicts(w);const S2=STREETS[w.st];const p=.75-(S2.ts?.2:0)-G.m.b/250;
+  if(!cf.length&&R()<p){w.status='granted';say(`Early start agreed on ${S2.name}. The council did you a favour. Remember that.`,'ok');return}
+  return refuse(w,cf.length?'early start refused: something else is already booked there':'early start refused: normal notice applies')}
+ if(w.deemIt){w.status='granted';w.deemed=true;say(`Council didn't respond in time: your ${S.name} permit is deemed. Result.`,'ok');return}
+ if(w.wantCollab){const p=work(w.wantCollab);if(p&&(p.status==='app'||p.status==='granted')&&!p.collab&&R()<.85){merge(w,p);say(`Collaboration agreed with ${PROM[p.prom].n} on ${S.name}: days ${w.start}–${w.end}, shared costs.`,'ok');return}say(`Collaboration on ${S.name} didn't come off.`)}
+ const cf=conflicts(w);
+ if(cf.some(x=>x.type==='s58'))return refuse(w,'Section 58 restriction: road recently resurfaced');
+ const b=cf.filter(x=>x.type!=='s58');
+ if(b.length){if(R()<.55){const t=shiftTarget(w,cf);w.start=t;w.end=t+w.dur-1;w.status='granted';say(`Granted with modified dates on ${S.name}: now days ${w.start}–${w.end}.`,'warn');return}
+  return refuse(w,b[0].type==='clash'?`clash with ${PROM[b[0].o.prom].n}, days ${b[0].o.start}–${b[0].o.end}`:`${b[0].ev.name}, days ${b[0].ev.a}–${b[0].ev.b}`)}
+ if(S.lr&&!w.night&&R()<.5){w.night=true;w.dur+=1;w.end=w.start+w.dur-1;w.status='granted';say(`Granted on ${S.name} with a condition: night working only.`,'warn');return}
+ w.status='granted';say(`Permit granted on ${S.name}, days ${w.start}–${w.end}.`);if(mine){const j=G.jobs.find(j=>j.wid===w.id);if(j&&w.end<=j.due)gain(8*G.level)}}
+function refuse(w,why){w.status='refused';if(w.prom!=='bw')return;const j=G.jobs.find(j=>j.wid===w.id);if(j){j.status='open';j.wid=null}log(`Refused on ${STREETS[w.st].name}: ${why}. Your planner sighs audibly.`,'bad')}
+function liveCost(w){const g=G,S=STREETS[w.st];let c=(w.night?1900:1200)*(w.collab?.6:1);if(S.lr&&!w.night&&!w.collab){c+=2500;g.st.lr+=2500}g.cash-=c;
+ if(!w.aiInsp&&R()<.25){w.aiInsp=true;if(w.defect){w.defect=false;g.m.b+=4;g.cash-=1500;log(`Council inspector found a defect on your ${S.name} site. Re-dig at your cost.`,'bad')}}
+ if(w.cat==='immediate'&&!w.chk&&(w.chk=true)&&!w.legit&&R()<.7){g.cash-=500;g.m.b+=12;g.st.fpn++;log(`The council challenged your "emergency" on ${S.name}. FPN £500 and a very pointed email.`,'bad')}}
+function utJobs(){const g=G;
+ for(const j of g.jobs){if(j.status==='done')continue;
+  if(j.kind==='leak'&&!j.started&&g.day>j.due){const old=j.wid&&work(j.wid);if(old&&active(old))old.status='refused';
+   j.kind='burst';const w=mkWork('bw','immediate',{st:j.st,cell:j.cell,why:'Burst main: water across the carriageway'});w.legit=true;w.immPending=false;w.dur=ri(2,4);w.end=w.start+w.dur-1;j.wid=w.id;j.status='live';j.started=true;j.text='Burst main (was a leak)';
+   g.cash-=6000;g.m.a+=g.quick?16:12;g.m.b+=3;g.st.bursts++;log(`The leak on ${STREETS[j.st].name} has burst. Water everywhere, customers off supply, news van parked up.`,'bad')}
+  if(j.kind==='connection'&&!j.lateF&&g.day>j.due){j.lateF=1;g.m.a+=10;g.cash-=1000;g.st.missed++;log(`Missed the connection deadline on ${STREETS[j.st].name}. Compensation paid; regulator takes note.`,'bad')}
+  if(j.kind==='chase'&&g.day>j.due){if(!j.lateF){j.lateF=1;g.boss+=12;g.st.missed++;log(`Boss: "Why is the ${STREETS[j.st].name} job still not done?" You promised day ${j.due}.`,'bad')}else{g.boss+=3}}
+  if(j.kind==='renewal'&&!j.lateF&&g.day>j.due){j.lateF=1;g.m.a+=15;g.st.missed++;log(`Mains renewal on ${STREETS[j.st].name} missed its regulatory date.`,'bad')}}
+ for(const w of g.works){if(w.defPending&&g.day>w.defDl)defDecide(w,'leave');if(w.ovPending&&g.day>w.ovDl)ovDecide(w,'over');if(w.wxPending&&g.day>w.wxDl)wxDecide(w,'over')}}
+function apply(j,f,early){const g=G,c=CAT[j.cat];const w=mkWork('bw',j.cat,{st:j.st,cell:j.cell,why:j.text});w.start=early?g.day+1:g.day+c.notice+f.off;if(early){w.early=true;w.respDay=g.day+1;w.deemIt=false}w.dur=j.dur;w.end=w.start+w.dur-1;w.night=f.night;w.wantCollab=f.col;w.tm=pick(TMBY[j.cat]);
+ g.cash-=c.fee;j.status='applied';j.wid=w.id;log(`Applied for a ${c.l.toLowerCase()} permit on ${STREETS[j.st].name}, days ${w.start}–${w.end}. Council responds by day ${g.day+c.resp}.`)}
+function goImm(j){const g=G;const w=mkWork('bw','immediate',{st:j.st,cell:j.cell,why:j.text});w.legit=immOK(j);w.immPending=false;w.dur=j.dur;w.end=w.start+w.dur-1;j.status='live';j.started=true;j.wid=w.id;g.cash-=60;const SN=STREETS[j.st].name;
+ if(w.legit)log(`Crew mobilised as Immediate on ${SN}: ${j.sev===2?'water in the road, so it qualifies':'the leak is about to burst, so it qualifies'}. Notice sent within 2 hours.`);
+ else log(j.kind==='chase'?`Crew mobilised as Immediate on ${SN} for a job your planners forgot. That is not an emergency, and the council may notice.`:`Crew mobilised as Immediate on ${SN}, but a small footway leak with days to spare isn't urgent. The council may well challenge it.`,'warn')}
+const immOK=j=>j.kind==='leak'&&(j.sev===2||j.due-G.day<=1);
+function ovDecide(w,a){const g=G,S=STREETS[w.st];w.ovPending=false;
+ if(a==='var'){g.cash-=45;if(R()<(S.ts?.5:.7)){w.end+=w.ext;log(`Variation granted: ${w.ext} more day${w.ext>1?'s':''} on ${S.name}.`,'ok')}else{w.end+=w.ext;w.overrun=true;g.m.b+=3;log(`Variation refused on ${S.name}. You're overrunning; s74 charges apply.`,'bad')}}
+ else if(a==='sneak'){g.cash-=45;w.end+=w.ext;if(R()<(S.ts?.6:.45)){w.overrun=true;g.m.b+=12;g.cash-=120;g.st.fpn++;g.st.sneakCaught++;log(`The council read past "${pick(ADMIN)}" and found your new end date. FPN, overrun charges and a reputation.`,'bad')}else{g.st.sneakOK++;log(`Sneaky variation went through on ${S.name}. Nobody read it. This time.`,'warn')}}
+ else{w.end+=w.ext;w.overrun=true;g.m.b+=6;log(`Overrunning on ${S.name}. s74 charges ticking.`,'warn')}render()}
+
+/* ---------- Fail ---------- */
+function checkFail(){const g=G,ha=g.mode==='ha';let k=null;
+ if(g.m.a>=100)k='a';else if(g.m.b>=100)k='b';else if((ha&&g.m.c>=100)||(!ha&&g.m.c>=100))k='c';
+ if(k)gameOver(k)}
+const FAIL={ha:{big:'LOST CONTROL',a:'The local paper\'s front page: "TOWN GRINDS TO A HALT". A video of the High Street queue has two million views and a sea shanty remix.',b:'Four utilities have escalated to the DfT. The phrase "permit scheme review" has been used in a meeting you weren\'t invited to.',c:'Permits deemed left, right and centre. The Cabinet Member wants "a quick word". Your Street Manager login is mysteriously not working.'},
+ ut:{big:'PULLED OFF SITE',a:'Ofwat has opened an enforcement case. Your CEO is doing the Radio 4 interview. Badly.',b:'The council has stopped answering your emails. Every application refused, every FPN issued, even the ones from 2019.',c:'Finance has frozen the works budget. The gangs are sat in the van eating pasties until further notice.'}};
+function gameOver(k,win){const g=G;g.over=true;$('#coach').hidden=true;TOUR=null;g.run=false;closeSheet();$('#mapw').classList.add('wasted');const ha=g.mode==='ha',F=FAIL[g.mode];
+ const big=$('#eBig');big.classList.toggle('win',!!win);
+ if(win){const head=300-(g.m.a+g.m.b+g.m.c);const bonus=200+Math.max(0,Math.round(head*2));g.score+=bonus;const gr=g.score>=(ha?2400:2600)?'S':g.score>=(ha?1600:1800)?'A':g.score>=(ha?1000:1100)?'B':g.score>=600?'C':'D';
+  big.textContent='SHIFT COMPLETE';$('#eSub').innerHTML=`<div class="grade">Grade ${gr}</div>You made it to the weekend with the network still moving. Survival bonus +${bonus.toLocaleString('en-GB')} for the headroom left on your meters.`}
+ else{big.textContent=F.big;$('#eSub').textContent=(!ha&&k==='c'&&g.boss>=-g.cash/400)?'Your boss has "reallocated your workload" to the new graduate. He has a lanyard, a laminated flowchart and no idea what a Section 74 is.':F[k]}
+ const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
+ $('#eStats').innerHTML=kv('Score',g.score.toLocaleString('en-GB'))+kv('Days survived',g.quick?`${Math.min(g.day,g.len)} of ${g.len}`:g.day)+kv('Level reached',g.level)+(ha?kv('Decisions made',g.st.decided)+kv('Permits deemed',g.st.deemed)+kv('Collaborations',g.st.collab)+kv('Sneaky variations and fake emergencies caught',g.st.caught)+kv('Refusals with no grounds',g.st.badRefuse)+kv('Income (fees, s74, FPNs)',fm(g.cash)):kv('Jobs on time',g.st.ontime)+kv('Jobs late',g.st.late)+kv('Leaks that burst',g.st.bursts)+kv('FPNs received',g.st.fpn)+kv('Lane rental paid',fm(g.st.lr))+kv('Section 74 paid',fm(g.st.s74)));
+ $('#eOtherH').textContent=ha?'What the utilities felt':'What the council felt';
+ $('#eOther').innerHTML=ha?kv('Customer-days of waiting from refusals and moved dates',g.st.waitDays)+kv('Extra cost of your night-working conditions',fm(g.st.condCost))+kv('Times two gangs met on one road',g.st.clash)+'<p class="small">Every refusal or moved date lands on someone with a regulator deadline. Every condition costs money that ends up on bills.</p>':kv('Vehicle-hours of delay from your sites',Math.round(g.st.myDelay).toLocaleString('en-GB'))+kv('Sneaky variations that got through',g.st.sneakOK)+kv('Sneaky variations caught',g.st.sneakCaught)+'<p class="small">Each of those hours is a phone call, a councillor email or a bus running late. The coordinator only sees one more application in a pile of hundreds.</p>';
+ const key=g.mode+(g.quick?'q':'');$('#end').hidden=false;RUN={mode:key,score:g.score,day:g.quick?Math.min(g.day,g.len):g.day,posted:false};showPostForm();saveBest(key,g.score,g.day).then(()=>board(key,'#eLb'))}
+
+
+/* ---------- Tutorial and ease-in hints ---------- */
+const tutGet=()=>{try{return JSON.parse(localStorage.getItem('pp-tut')||'{}')}catch(e){return{}}};
+const tutSet=o=>{try{localStorage.setItem('pp-tut',JSON.stringify(o))}catch(e){}};
+let TOUR=null,TI=0;
+const firstApp=()=>{const w=G.works.find(w=>w.status==='app'&&w.prom!=='ha');return w};
+const TOURS={
+ ha:[
+  {sel:'#mapw',t:'This is your patch. <b>Striped barriers</b> are works on site. <b>Dashed yellow boxes</b> are permit applications waiting for you. Red and amber glow on a street means traffic is backing up.'},
+  {sel:'#meters',t:'Keep these out of the red. If <b>any one</b> hits 100%, you lose control of the network.'},
+  {sel:'.it[data-open]',pre:()=>{G.tab=0;render()},t:'Your inbox. Tap an item here to view today\'s permits. The number on the right is how many days you have left to respond.'},
+  {sel:'#sc .cf',pre:()=>{const w=firstApp();if(w)openSheet('app',w.id)},t:'Decide if this permit <b>clashes</b> or has <b>issues</b> (Section 58, an event), or if it can go ahead as is. Their pressure is shown too: that\'s the utility\'s side of the story.'},
+  {sel:'#sc .acts',t:'Grant it, add a condition (nights, new dates), <b>collaborate</b> when two companies want the same street, or refuse. Only refuse with grounds: refusing without one winds the utilities up.'},
+  {sel:'#sc .due',t:'Miss this deadline and the permit is <b>deemed</b>: granted on their terms, and the council notices.'},
+  {sel:'.tabs button[data-tab="1"]',pre:()=>{closeSheet();G.tab=1;render()},t:'<b>On site</b> lists live works. Inspect them to catch bad reinstatements before they turn into potholes.'},
+  {sel:'#bPause',pre:()=>{G.tab=0;render()},t:'Ready? Press <b>Play</b>. Levels 1 and 2 ease you in, with tips as new things turn up. After that, we start pushing.'}],
+ ut:[
+  {sel:'#mapw',t:'Your patch. <b>Blue diamonds</b> are Drippington Water jobs waiting for a permit (red means due soon). Other companies\' works and applications are shown too.'},
+  {sel:'#meters',t:'The regulator, the council and your boss (who also watches the budget). If <b>any one</b> hits 100%, you get pulled off site.'},
+  {sel:'.it[data-open]',pre:()=>{G.tab=0;render()},t:'Your jobs, soonest due first. Tap one to plan it.'},
+  {sel:'#sc .cf',pre:()=>{const j=G.jobs.find(j=>j.status==='open');if(j)openSheet('job',j.id)},t:'Check what\'s already on the street. Clashes, Section 58 and events get you refused, and a refusal costs days you might not have.'},
+  {sel:'#sc .row2',t:'Pick a start date (notice periods apply) and daytime or nights. Nights cost more but dodge lane rental and the council likes them on busy roads.'},
+  {sel:'#sc .cost',t:'Watch the estimate and the due date. If someone else is digging nearby, collaborating cuts your costs.'},
+  {sel:'.tabs button[data-tab="1"]',pre:()=>{closeSheet();G.tab=1;render()},t:'<b>Permits</b> shows what you\'ve applied for and what the council decided. Send a supervisor to <b>inspect</b> your live sites and catch bad reinstatements before the council does.'},
+  {sel:'#bPause',pre:()=>{G.tab=0;render()},t:'Ready? Press <b>Play</b>. Levels 1 and 2 ease you in, with tips as new things turn up. After that, we start pushing.'}]};
+function place(sel){const sp=$('#spot'),tp=$('#tip');const el=sel&&document.querySelector(sel);
+ const go=()=>{const W=innerWidth,H=innerHeight,th=tp.offsetHeight,tw=tp.offsetWidth;
+  if(!el){sp.classList.add('none');tp.style.left=(W-tw)/2+'px';tp.style.top=(H-th)/2+'px';return}
+  sp.classList.remove('none');const r=el.getBoundingClientRect(),p=6;
+  sp.style.left=r.left-p+'px';sp.style.top=r.top-p+'px';sp.style.width=r.width+2*p+'px';sp.style.height=r.height+2*p+'px';
+  let top=r.bottom+14;if(top+th>H-8)top=r.top-th-14;if(top<8)top=Math.min(H-th-8,Math.max(8,r.top+r.height/2-th/2));
+  tp.style.left=clamp(r.left+r.width/2-tw/2,8,W-tw-8)+'px';tp.style.top=top+'px'};
+ if(el){const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({block:'center'})}
+ requestAnimationFrame(()=>setTimeout(go,260))}
+function showStep(){const st=TOUR.steps[TI];if(st.pre)st.pre();$('#tipT').innerHTML=st.t;
+ const last=TI===TOUR.steps.length-1;$('#tipNext').textContent=TOUR.hint?'Got it':last?'Let\'s go':'Next';
+ $('#tipN').textContent=TOUR.hint?'':`${TI+1} / ${TOUR.steps.length}`;$('#tipSkip').textContent=TOUR.hint?'No more tips':'Skip tutorial';
+ $('#coach').hidden=false;$('#tea').style.visibility='hidden';setTimeout(()=>place(st.sel),st.pre?120:0)}
+function startTour(mode){TOUR={mode,steps:TOURS[mode]};TI=0;showStep()}
+function endTour(skip){const t=tutGet(),m=TOUR.mode;$('#coach').hidden=true;$('#tea').style.visibility='';
+ if(TOUR.hint){if(skip){t[m]='skip';tutSet(t)}if(TOUR.resume&&G&&!G.over)tea(false)}
+ else{t[m]=skip?'skip':'done';tutSet(t);closeSheet();G.tab=0;render()}
+ TOUR=null}
+$('#tipNext').onclick=()=>{if(!TOUR)return;if(TI<TOUR.steps.length-1){TI++;showStep()}else endTour(false)};
+$('#tipSkip').onclick=()=>{if(TOUR)endTour(true)};
+addEventListener('resize',()=>{if(TOUR)place(TOUR.steps[TI].sel)});
+$('#tutReset').onclick=()=>{tutSet({});toast('Tutorial will show at the start of your next game.','ok');$('#tutReset').textContent='Tutorial reset'};
+function hint(key,sel,t,pre){if(!G||G.over||TOUR||G.level>2)return false;const tt=tutGet(),m=G.mode;if(tt[m]!=='done')return false;tt.seen=tt.seen||{};const k=m+':'+key;if(tt.seen[k])return false;
+ tt.seen[k]=1;tutSet(tt);const was=G.paused;tea(true);G.tab=0;render();TOUR={mode:m,hint:true,resume:!was,steps:[{sel,t,pre}]};TI=0;showStep();return true}
+function hints(){const g=G;if(!g||g.over)return;
+ if(g.wx&&g.level<=3&&hint('wx','#mapw',g.mode==='ha'?'<b>Bad weather.</b> Nothing progresses today. Live sites will ask for weather extensions (genuine, so think before refusing), and delayed starts can now clash. Decide whether they keep going ahead or come back later.':'<b>Bad weather.</b> Your crews can\'t progress today, so they\'ll finish late. Ask for a weather extension now, or the extra day counts as an overrun.'))return;
+ if(g.level>2)return;
+ if(g.mode==='ha'){
+  if(g.works.some(w=>w.noPermit&&w.status==='live')&&hint('np','#mapw','See a barrier with a <b>grey ?</b> on the map? That\'s <b>works with no permit</b>. Tap it and send an inspector. The public will usually report it the next day too, under On site.'))return;
+  if(g.works.some(w=>w.early&&w.status==='app')&&hint('early','.it[data-e="1"]','An <b>early start</b> request: they missed the notice period and want in sooner. It\'s your call. Grant it as a favour, offer the normal date instead, or refuse. Refusing an early start doesn\'t count as refusing without grounds.'))return;
+  if(g.works.some(w=>w.var&&w.var.kind!=='ext')&&hint('var','.it[data-open=var]','A <b>variation</b>. Don\'t trust the description: compare the <b>Current</b> and <b>Proposed</b> columns. "Adding footway closed tickbox" sometimes comes with a few extra days.'))return;
+  if(g.works.some(w=>w.var&&w.var.kind==='ext')&&hint('ext','.it[data-open=var]','An <b>extension</b> request. The hole stays either way. Refuse a weak excuse and Section 74 overrun charges apply. Refuse a genuine one and they\'ll remember.'))return;
+  if(g.works.some(w=>w.immPending)&&hint('imm','.it[data-open=imm]','<b>Immediate works</b> start first and apply after. Most are genuine. If it smells off, or they were refused on that street recently, <b>challenge the category</b>.'))return;
+  if(g.scheme&&!g.scheme.wid&&hint('scheme','.it[data-open=scheme]','Your own <b>resurfacing scheme</b>. Book a start date before the deadline. Once it\'s done, Section 58 protects the new surface.'))return;
+  if(g.events.length&&hint('event','#mapw','A <b>pink flag</b> marks an upcoming event. Keep that street clear on those days or the public will let you know.'))return;
+  if(g.st.deemed&&hint('deem','#meters','That one <b>deemed</b>. Council fury went up. A few of those and you\'ll be explaining yourself.'))return;
+  if(g.st.clash&&hint('clash','#mapw','Two gangs on one street. Clashes push congestion up fast and wind up both utilities. Move dates, or collaborate.'))return}
+ else{
+  if(g.jobs.some(j=>j.kind==='chase'&&j.status==='open')&&hint('chase','.it[data-open=job]','A <b>chaser</b> from your boss: a job someone forgot, due in days, but <b>not an emergency</b>. Ask the council for an early start, apply normally and take the heat for being late, or chance an Immediate and risk an FPN.'))return;
+  if(g.works.some(w=>w.ovPending)&&hint('ov','.it[data-open=ov]','Your crew needs more time. Ask for a variation, sneak it in and hope nobody reads it, or just overrun and pay s74.'))return;
+  if(g.log.some(l=>l.t.startsWith('Refused on'))&&hint('ref','.tabs button[data-tab="2"]','Refused. Check the <b>Log</b> for the reason, then re-plan the job from your Jobs list.'))return;
+  if(g.jobs.some(j=>j.kind==='leak'&&j.status==='open'&&j.due-g.day<=3)&&hint('leak','.it[data-open=job]','A leak is close to its due day. Leave it and it <b>bursts</b>. If a permit can\'t come through in time, going Immediate is an option. Just make sure it\'s genuinely urgent.'))return}}
+const LVL=['','', 'Level 2: word has got round that you answer emails.','Level 3: gloves off. More applications, more emergencies, more "admin" variations.','Level 4: the council has approved another housing estate.','Level 5: everyone\'s end-of-year targets just landed at once.','Level 6: the contractor framework has been re-let. Everyone is new.','Level 7: it is now always Friday at 4pm.'];
+/* ---------- Leaderboard ---------- */
+let DB=null,ME=null,USR=null;
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem('pp-best')||'{}')}catch(e){return{}}};
+setTimeout(()=>board('haq','#lbS'),0);
+(async()=>{try{if(!window.claude||!window.claude.use)return;USR=await window.claude.use('user');DB=await window.claude.use('db');if(USR)ME=await USR.id();board(LBM['#lbS']||'haq','#lbS')}catch(e){}})();
+async function saveBest(mode,score,day){const b=lsGet();if(!b[mode]||score>b[mode].score)b[mode]={score,day};
+ b.runs=b.runs||{};const arr=b.runs[mode]||[];arr.push({score,day,date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})});arr.sort((x,y)=>y.score-x.score);b.runs[mode]=arr.slice(0,10);
+ try{localStorage.setItem('pp-best',JSON.stringify(b))}catch(e){}
+ if(!DB||!ME)return;try{const ref=DB.collection('scores').doc(ME);const s=await ref.get();const d=s.exists?{...s.data()}:{};if(!d[mode]||score>d[mode].score){d[mode]={score,day};d.uid=ME;await ref.set(d)}}catch(e){}}
+const LB_URL=(()=>{try{if(window.PP_LB!==undefined)return window.PP_LB;const h=location.hostname;if(/(^|\.)streetworksai\.co\.uk$/.test(h))return '/api';if(/github\.io$/.test(h))return 'https://www.streetworksai.co.uk/api'}catch(e){}return null})();
+let RUN=null;
+const lsName=()=>{try{return localStorage.getItem('pp-name')||''}catch(e){return''}};
+function fetchT(url,opt={},ms=5000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{...opt,signal:c.signal}).finally(()=>clearTimeout(t))}
+function showPostForm(){const f=$('#lbForm');if(!LB_URL||DB){f.hidden=true;return}f.hidden=false;$('#lbName').value=lsName();$('#lbMsg').textContent='';f.querySelector('button').disabled=false}
+async function sendScore(item){const r=await fetchT(`${LB_URL}/score`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,j}}
+const qGet=()=>{try{return JSON.parse(localStorage.getItem('pp-queue')||'[]')}catch(e){return[]}},qSet=a=>{try{localStorage.setItem('pp-queue',JSON.stringify(a.slice(-10)))}catch(e){}};
+async function retryQueue(){if(!LB_URL||DB)return;const q=qGet();if(!q.length)return;const left=[];for(const it of q){try{const {status}=await sendScore(it);if(status>=500)left.push(it)}catch(e){left.push(it)}}qSet(left)}
+setTimeout(retryQueue,1500);
+$('#lbForm').addEventListener('submit',async e=>{e.preventDefault();if(!RUN||RUN.posted)return;const name=$('#lbName').value.trim();const msg=$('#lbMsg'),btn=e.target.querySelector('button');
+ if(name.length<2){msg.textContent='Name needs at least 2 characters.';return}
+ try{localStorage.setItem('pp-name',name)}catch(e){}
+ btn.disabled=true;msg.textContent='Posting…';const item={name,mode:RUN.mode,score:RUN.score,day:RUN.day};
+ try{const {status,j}=await sendScore(item);
+  if(j.ok){RUN.posted=true;msg.textContent=`Posted. You're number ${j.rank} on ${LBN[RUN.mode]}.`;board(RUN.mode,'#eLb')}
+  else if(status>=500)throw 0;else{msg.textContent=j.error?`Not posted: ${j.error}.`:'Not posted.';btn.disabled=false}}
+ catch(err){RUN.posted=true;qSet([...qGet(),item]);msg.textContent="Couldn't reach the leaderboard. Saved on this device and will retry next time you open the game."}});
+const LBN={haq:'HA quick',ha:'HA career',utq:'Utility quick',ut:'Utility career'},LBM={};
+async function board(mode,sel){const el=$(sel);if(!el)return;LBM[sel]=mode;const b=lsGet();
+ const tabs=`<div class="lbt">${Object.entries(LBN).map(([k,n])=>`<button class="mini ${k===mode?'on':''}" data-lbm="${k}" data-lbsel="${sel}">${n}</button>`).join('')}</div>`;
+ const local=()=>{const runs=(b.runs&&b.runs[mode])||(b[mode]?[{score:b[mode].score,day:b[mode].day,date:''}]:[]);
+  return runs.length?`<ol class="lb">${runs.map(r=>`<li><span>${esc(r.date||'Earlier')}</span><b>${(+r.score).toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${+r.day}</span></li>`).join('')}</ol>`:'<p class="small">No runs yet on this device. Play one!</p>'};
+ if(!DB&&LB_URL){el.innerHTML=tabs+'<p class="small">Loading…</p>';const me=lsName();
+  try{const r=await fetchT(`${LB_URL}/top?mode=${encodeURIComponent(mode)}`);const j=await r.json();if(LBM[sel]!==mode)return;if(!j.ok)throw 0;
+   el.innerHTML=tabs+(j.rows.length?`<p class="small">${LBN[mode]} · global top 10</p><ol class="lb">${j.rows.map(r=>`<li><span>${esc(r.name)}${me&&r.name===me?' (you)':''}</span><b>${(+r.score).toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${+r.day}</span></li>`).join('')}</ol>`:'<p class="small">No global scores yet. Be the first.</p>')+'<p class="small">Your runs on this device</p>'+local()}
+  catch(e){if(LBM[sel]===mode)el.innerHTML=tabs+'<p class="small">Global leaderboard unreachable right now. Your top scores on this device:</p>'+local()}return}
+ if(!DB){el.innerHTML=tabs+`<p class="small">Your top scores on this device</p>`+local();return}
+ el.innerHTML=tabs+'<p class="small">Loading…</p>';
+ try{const q=await Promise.race([DB.collection('scores').get(),new Promise((_,r)=>setTimeout(()=>r(0),10000))]);if(LBM[sel]!==mode)return;
+  const rows=q.docs.map(d=>d.data()).filter(d=>d&&d.uid&&d[mode]).map(d=>({uid:d.uid,score:+d[mode].score||0,day:+d[mode].day||0})).sort((a,b)=>b.score-a.score).slice(0,10);
+  if(!rows.length){el.innerHTML=tabs+'<p class="small">No shared scores yet. Be the first.</p><p class="small">Your runs on this device</p>'+local();return}
+  let ps={};try{ps=await USR.profiles(rows.map(r=>r.uid))||{}}catch(e){}
+  el.innerHTML=tabs+`<p class="small">${LBN[mode]} top 10</p><ol class="lb">${rows.map(r=>`<li><span>${esc((ps[r.uid]&&ps[r.uid].name)||'Someone')}${r.uid===ME?' (you)':''}</span><b>${r.score.toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${r.day}</span></li>`).join('')}</ol>`}
+ catch(e){el.innerHTML=tabs+'<p class="small">Shared leaderboard could not load. Your runs on this device:</p>'+local()}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-lbm]');if(t)board(t.dataset.lbm,t.dataset.lbsel)});
+
+/* ---------- Rendering: panel ---------- */
+function haInbox(){const g=G,it=[];
+ for(const w of g.works){if(w.status==='app'&&w.prom!=='ha')it.push({k:'app',w,dl:w.deadline,t:`${w.early?'Early start':CAT[w.cat].l}: ${w.why}`});
+  if(w.immPending&&w.status==='live')it.push({k:'imm',w,dl:w.deadline,t:`Immediate: ${w.why}`});
+  if(w.var)it.push({k:'var',w,dl:w.var.dl,t:`Variation: ${w.var.desc}`});
+  if(w.wxPending)it.push({k:'wx',w,dl:w.wxDl,t:`Weather delay now clashes: ${PROM[w.prom].n}`})}
+ if(g.scheme&&!g.scheme.wid)it.push({k:'scheme',w:null,dl:g.scheme.by,t:`Your resurfacing: ${STREETS[g.scheme.st].name}`});
+ return it.sort((a,b)=>a.dl-b.dl)}
+function utInbox(){const g=G,it=[];
+ for(const w of g.works){if(w.ovPending)it.push({k:'ov',w,dl:w.ovDl,t:`Crew needs ${w.ext} more day${w.ext>1?'s':''}`});if(w.wxPending)it.push({k:'wx',w,dl:w.wxDl,t:'Weather stopped your crew'});if(w.defPending)it.push({k:'def',w,dl:w.defDl,t:'Defect found on your site'})}
+ for(const j of g.jobs)if(j.status==='open')it.push({k:'job',j,dl:j.due,t:j.text});
+ return it.sort((a,b)=>a.dl-b.dl)}
+function dueCls(dl){const d=dl-G.day;return d<=0?'hot':d<=1?'warm':''}
+function render(){if(!G)return;const g=G,ha=g.mode==='ha';
+ $('#sDay').textContent=g.quick?`${Math.min(g.day,g.len)}/${g.len}`:g.day;$('#sCombo').textContent=g.combo>=3?`×${Math.min(5,1+Math.floor(g.combo/3))}`:'';$('#sLvl').textContent=g.level;$('#sSc').textContent=g.score.toLocaleString('en-GB');$('#sCashL').textContent=ha?'Income':'Budget';$('#sCash').textContent=fm(g.cash);
+ const ML=ha?[['a','Public anger'],['b','Utilities fed up'],['c','Council fury']]:[['a','Regulator'],['b','Council'],['c','Boss']];
+ $('#meters').innerHTML=ML.map(([k,l])=>{const v=Math.min(100,Math.round(g.m[k]));const col=v>=75?'var(--red)':v>=45?'var(--amb)':'var(--grn)';return`<div><div class="mt">${l}<span>${v}%</span></div><div class="bar"><i style="width:${v}%;background:${col}"></i></div></div>`}).join('');
+ $('#legend').innerHTML=Object.entries(PROM).filter(([k])=>ha||k!=='ha').map(([k,p])=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join('')+'<span><i style="background:transparent;border:2px dashed var(--hv)"></i>Application</span><span><i style="background:#6a5048;box-shadow:inset 0 -3px 0 #c0392b"></i>Town centre (traffic-sensitive)</span><span><i style="background:#2c6b45"></i>Section 58</span><span><i style="background:#ff5fa2"></i>Event</span>';
+ const inbox=ha?haInbox():utInbox();
+ const T=ha?['Inbox','On site','Log']:['Jobs','Permits','Log'];
+ let h=`<div class="tabs">${T.map((t,i)=>`<button data-tab="${i}" class="${g.tab===i?'on':''}">${t}${i===0&&inbox.length?`<em>${inbox.length}</em>`:''}</button>`).join('')}</div>`;
+ if(g.tab===0){h+=`<p class="ins">${ha?'Respond before the deadline or it deems. Oldest deadline first.':'Plan each job before its due day. Leaks burst if you leave them.'}</p>`;
+  h+=inbox.length?`<div class="list">${inbox.map(x=>{const p=x.w?PROM[x.w.prom]:x.j?PROM.bw:PROM.ha;const st=STREETS[x.w?x.w.st:x.j?x.j.st:g.scheme.st];const d=x.dl-g.day;
+   return`<button class="it" ${x.w&&x.w.early&&x.k==='app'?'data-e="1" ':''}data-open="${x.k}" data-id="${x.w?x.w.id:x.j?x.j.id:0}"><span class="chip" style="--c:${p.c}">${x.k==='imm'?'!':p.k}</span><span><span class="t">${esc(x.t)}</span><br><span class="s">${esc(st.name)}${st.ts?' · traffic-sensitive':''}</span></span><span class="d ${dueCls(x.dl)}">${x.k==='job'?'due ':''}${d<=0?(x.k==='job'?'now':'today'):d+'d'}</span></button>`}).join('')}</div>`:`<div class="empty">${ha?'Inbox zero. Enjoy it; it won\'t last.':'No open jobs. Suspicious.'}</div>`}
+ else if(g.tab===1){if(ha){const live=g.works.filter(w=>!w.noPermit&&(w.status==='live'&&w.prom!=='ha'||w.status==='granted'));
+   h+=`<p class="ins">Inspectors left today: <b>${g.insp}</b>. Inspect live sites to catch bad reinstatements before they fail.</p>`;
+   const rep=g.works.filter(w=>w.noPermit&&w.status==='live'&&w.reported);if(rep.length)h+=`<div class="list" style="margin-bottom:8px">${rep.map(w=>`<button class="it" data-open="np" data-id="${w.id}"><span class="chip" style="--c:#2b2f33;color:#fff">?</span><span><span class="t">Public report: works with no permit</span><br><span class="s">${esc(STREETS[w.st].name)}</span></span><span class="d hot">check</span></button>`).join('')}</div>`;
+   h+=live.length?`<div class="list">${live.sort((a,b)=>a.start-b.start).map(w=>`<div class="it"><span class="chip" style="--c:${PROM[w.prom].c}">${PROM[w.prom].k}</span><span><span class="t">${esc(STREETS[w.st].name)} · ${esc(TM[w.tm][0])}</span><br><span class="s">${w.status==='live'?'On site':'Booked'} days ${w.start}–${w.end}${w.night?' · nights':''}${w.overrun?' · OVERRUNNING':''}${w.collab?' · shared dig':''}${w.deemed?' · deemed':''}</span></span>${w.status==='live'&&w.prom!=='ha'&&!w.insp?`<button class="mini" data-insp="${w.id}">Inspect</button>`:`<span class="s">${w.insp?'Inspected':''}</span>`}</div>`).join('')}</div>`:'<div class="empty">Nothing on site.</div>'}
+  else{const mine=g.works.filter(w=>w.prom==='bw'&&active(w));
+   h+=`<p class="ins">Supervisor visits left today: <b>${g.sup}</b>. Inspect your live sites to spot bad reinstatements before the council does.</p>`;
+   h+=mine.length?`<div class="list">${mine.sort((a,b)=>a.start-b.start).map(w=>`<div class="it"><span class="chip" style="--c:${PROM.bw.c}">W</span><span><span class="t">${esc(STREETS[w.st].name)}: ${esc(w.why)}</span><br><span class="s">${w.status==='app'?'Awaiting council':w.status==='granted'?'Granted':'On site'} · days ${w.start}–${w.end}${w.night?' · nights':''}${w.collab?' · shared dig':''}${w.overrun?' · OVERRUNNING':''}${w.leftDefect?' · defect left':''}</span></span>${w.status==='live'&&!w.selfInsp&&w.cat!=='immediate'?`<button class="mini" data-sinsp="${w.id}">Inspect</button>`:`<span class="s">${w.selfInsp?'Inspected':CAT[w.cat].l}</span>`}</div>`).join('')}</div>`:'<div class="empty">No permits in play.</div>'}}
+ else h+=g.log.map(l=>`<div class="lg ${l.c}"><b>D${l.d}</b>${esc(l.t)}</div>`).join('');
+ $('#panel').innerHTML=h;
+ if(g.sheet)refreshSheet()}
+
+/* ---------- Sheets ---------- */
+const badges=(S,from=G.day)=>`${S.ts?'<span class="bdg ts">Traffic-sensitive</span>':''}${S.lr?'<span class="bdg lr">Lane rental</span>':''}${S.s58>=from?'<span class="bdg s58">S58</span>':''}${G.events.some(e=>e.st===S.i)?'<span class="bdg ev">Event</span>':''}`;
+const head=(p,title,S,sub)=>`<div class="hd"><span class="chip" style="--c:${p.c}">${p.k}</span><div><h3>${esc(title)}</h3><p>${esc(S.name)} ${badges(S)}${sub?' · '+esc(sub):''}</p></div></div>`;
+function openSheet(k,id){G.sheet={k,id};if(k==='job')G.form={off:0,night:false,col:null};refreshSheet(true);$('#sheet').classList.add('show')}
+function closeSheet(){if(G)G.sheet=null;$('#sheet').classList.remove('show')}
+function refreshSheet(force){const s=G.sheet;if(!s)return;const el=$('#sc');let h='';
+ const w=s.k!=='job'&&s.k!=='scheme'&&s.k!=='street'?work(s.id):null;
+ if(s.k==='app'){if(!w||w.status!=='app')return gone(w&&w.deemed?'Too late: that one deemed.':'Already dealt with.');
+  const S=STREETS[w.st],P=PROM[w.prom],cf=conflicts(w),cand=collabCands(w),sh=shiftTarget(w,cf);
+  h=head(P,`${P.n} · ${CAT[w.cat].l}${w.early?' · early start':''}`,S,`days ${w.start}–${w.end}`)+`<p class="why">${esc(w.why)}</p>${w.early?`<ul class="cf"><li class="hist">Early start request: they want day ${w.start}. Normal notice would mean day ${w.appDay+CAT[w.cat].notice}. Agreeing is at your discretion, so refusing isn't refusing without grounds.</li></ul>`:''}<table class="cmp"><tr><th>Traffic management</th><td>${esc(TM[w.tm][0])}</td></tr><tr><th>Footway closed</th><td>${w.fw?'Yes':'No'}</td></tr><tr><th>Duration</th><td>${w.dur} days</td></tr></table><p class="press"><b>Their pressure:</b> ${esc(w.press)}</p>`;
+  h+=`<ul class="cf">${cf.length?cf.map(x=>cfLi(w,x)).join(''):'<li class="ok">No clashes, restrictions or events on these dates</li>'}</ul>`;
+  if(S.lr)h+='<p class="note">Lane rental street: daytime works pay up to £2,500 a day. Night working avoids it.</p>';
+  h+=`<p class="due">Respond by day ${w.deadline}, or it deems</p><div class="acts"><button class="b ok" data-a="grant">${w.early?'Grant the early start':'Grant'}</button>${w.early?`<button class="b" data-a="normal">Decline early start: grant from day ${w.appDay+CAT[w.cat].notice}</button>`:''}<button class="b" data-a="night">Grant: night working only</button>${sh?`<button class="b" data-a="shift">Grant: move start to day ${sh}</button>`:''}${cand.map(o=>`<button class="b col" data-a="collab" data-o="${o.id}">Collaborate with ${esc(PROM[o.prom].n)} (${o.status==='app'?'pending':'booked'} days ${o.start}–${o.end})</button>`).join('')}<button class="b bad" data-a="refuse">Refuse</button></div>`}
+ else if(s.k==='imm'){if(!w||!w.immPending)return gone('Already dealt with.');const S=STREETS[w.st],P=PROM[w.prom];
+  h=head(P,`${P.n} · Immediate`,S,`started day ${w.start}`)+`<p class="why">Reported as: ${esc(w.why)}</p><table class="cmp"><tr><th>Traffic management</th><td>${esc(TM[w.tm][0])}</td></tr><tr><th>Expected duration</th><td>${w.dur} days</td></tr></table>${w.hist?`<ul class="cf"><li class="hist">History: ${esc(w.hist)}</li></ul>`:''}<p class="note">Immediate works can start before applying, but only for genuine emergencies or urgent works. A wrong category is a permit breach.</p><p class="due">Review by day ${w.deadline}</p><div class="acts"><button class="b ok" data-a="accept">Accept as immediate</button><button class="b bad" data-a="challenge">Challenge the category</button></div>`}
+ else if(s.k==='var'){if(!w||!w.var)return gone('Already dealt with.');const S=STREETS[w.st],P=PROM[w.prom],v=w.var,c=v.ch;
+  const row=(l,a,b)=>`<tr><th>${l}</th><td>${a}</td><td>${b}</td></tr>`;
+  h=head(P,`${P.n} · Variation`,S,w.status==='live'?'on site':'booked')+`<p class="why">Their description: “${esc(v.desc)}”</p><table class="cmp"><tr><th></th><th>Current</th><th>Proposed</th></tr>${row('Start',`day ${w.start}`,`day ${c.start??w.start}`)}${row('End',`day ${w.end}`,`day ${c.end??w.end}`)}${row('Traffic management',esc(TM[w.tm][0]),esc(TM[c.tm||w.tm][0]))}${row('Footway closed',w.fw?'Yes':'No',(c.fw||w.fw)?'Yes':'No')}${row('Working hours',w.night?'Nights':'Daytime',w.night?'Nights':'Daytime')}</table>`;
+  h+=`<ul class="cf">${conflicts(w,c.start??w.start,c.end??w.end).filter(x=>x.type!=='clash'||x.o.end>=G.day).map(x=>cfLi(w,x)).join('')}</ul><p class="due">Respond by day ${v.dl}, or it deems</p><div class="acts"><button class="b ok" data-a="vgrant">Grant variation</button><button class="b bad" data-a="vrefuse">Refuse variation</button></div>`}
+ else if(s.k==='scheme'){const sc=G.scheme;if(!sc||sc.wid)return gone('Scheme booked.');const S=STREETS[sc.st];
+  const opts=[G.day+1,G.day+3,G.day+5,sc.by].filter((d,i,a)=>d<=sc.by&&a.indexOf(d)===i);
+  h=head(PROM.ha,'Your resurfacing scheme',S,`${sc.dur} days, road closure`)+`<p class="why">Book a start date by day ${sc.by}. When it's done, Section 58 stops anyone digging it up again (emergencies aside).</p><p class="note">Utilities with plans for ${esc(S.name)} will want to be in before the S58 starts. Grant them early or refuse them on S58 grounds afterwards.</p><p class="note">Your own works can't be refused, so if every date clashes: book anyway and work around them, revoke the utilities' permits (they'll be furious and resubmit), or defer the scheme (the council won't thank you).</p><div class="acts">${opts.map(d=>{const cf=conflicts({st:sc.st,id:-1},d,d+sc.dur-1);const n=cf.length,rv=cf.filter(x=>x.type==='clash'&&x.o.status==='granted'&&x.o.prom!=='ha').length;
+   return`<button class="b ${n?'':'ok'}" data-a="sched" data-d="${d}">Start day ${d} · ${n?n+' clash'+(n>1?'es':'')+(n?': work around them':''):'clear'}</button>${rv?`<button class="b bad" data-a="schedrev" data-d="${d}">Start day ${d} and revoke ${rv} utility permit${rv>1?'s':''}</button>`:''}`}).join('')}<button class="b" data-a="defer">Defer the scheme: new deadline day ${sc.by+6}${sc.deferred?' (again)':''}</button></div>`}
+ else if(s.k==='np'){if(!w||w.status!=='live')return gone('Gone already.');const S=STREETS[w.st];
+  h=`<div class="hd"><span class="chip" style="--c:#2b2f33;color:#fff">?</span><div><h3>Unidentified works</h3><p>${esc(S.name)} ${badges(S)}</p></div></div><p class="why">${esc(w.why)}.</p><ul class="cf"><li>No permit on record in Street Manager for this location.</li></ul><p class="note">Working without a permit is an offence under the permit scheme. Send an inspector to find out who it is: that's an FPN and they're off site until they apply properly.</p><div class="acts"><button class="b ok" data-a="npinsp" ${G.insp>0?'':'disabled'}>${G.insp>0?`Inspect (${G.insp} inspector${G.insp>1?'s':''} left today)`:'No inspectors left today'}</button><button class="b" data-a="close">Leave it for now</button></div>`}
+ else if(s.k==='def'){if(!w||!w.defPending)return gone('Already decided.');const S=STREETS[w.st];const minor=w.defSev==='minor';
+  h=head(PROM.bw,minor?'Minor defect found':'Failed reinstatement found',S,`ends day ${w.end}`)+`<p class="why">${minor?'Your supervisor spotted a dodgy edge and some settlement. It can be sorted today.':'The reinstatement has failed compaction. Doing it properly means digging it out again.'}</p><p class="note">Leave it and it might hold. Or the council inspector finds it (defect notice and a re-dig at your cost), or it sinks after you've gone.</p><p class="due">Decide today</p><div class="acts">${minor?'<button class="b ok" data-a="deffix">Quick fix now (£300, no delay)</button>':'<button class="b ok" data-a="defredo">Redo it properly (+1–2 days, about £1,245 including the variation)</button>'}<button class="b bad" data-a="defleave">Leave it and see what happens</button></div>`}
+ else if(s.k==='wx'){if(!w||!w.wxPending)return gone('Already decided.');const S=STREETS[w.st],P=PROM[w.prom];
+  if(G.mode==='ha'){const cf=conflicts(w).filter(x=>x.type==='clash');const t=shiftTarget(w,conflicts(w));
+   h=head(P,`${P.n} · weather delay`,S,`now days ${w.start}–${w.end}`)+`<p class="why">The weather pushed their start back a day, and the new dates now clash.</p><ul class="cf">${cf.map(x=>cfLi(w,x)).join('')}</ul><p class="note">Keep them going ahead and live with two gangs on one street, or ask them to come back once it's clear.</p><p class="due">Decide by day ${w.wxDl}</p><div class="acts"><button class="b" data-a="wxkeep">Keep going ahead (accept the clash)</button>${t?`<button class="b ok" data-a="wxlater">Ask them to come back later: day ${t}</button>`:''}</div>`}
+  else{h=head(PROM.bw,'Weather stopped your crew',S,`now ends day ${w.end}`)+`<p class="why">${esc(WX[(G.wx||{k:'snow'}).k].n)}: no progress on site today, so you'll finish a day late.</p><p class="note">Without an extension that extra day is an overrun: Section 74 charges (${S.ts?'£500':'£250'} here) and a grumpier council. Weather extensions are nearly always granted.</p><p class="due">Decide today</p><div class="acts"><button class="b ok" data-a="wxext">Request a weather extension (£45)</button><button class="b bad" data-a="wxover">Leave it and overrun</button></div>`}}
+ else if(s.k==='ov'){if(!w||!w.ovPending)return gone('Already decided.');const S=STREETS[w.st];
+  h=head(PROM.bw,'Crew needs more time',S,`ends day ${w.end}`)+`<p class="why">The gang needs ${w.ext} more day${w.ext>1?'s':''}. Ground conditions. Probably.</p><p class="note">Overrunning without a granted variation means Section 74 charges every day (${S.ts?'£500':'£250'} here) and annoys the council.</p><p class="due">Decide by day ${w.ovDl}</p><div class="acts"><button class="b ok" data-a="ovvar">Request a variation (£45, they may refuse)</button><button class="b" data-a="ovsneak">Submit as “${esc(ADMIN[0])}” and slip the date in</button><button class="b bad" data-a="ovover">Just overrun</button></div>`}
+ else if(s.k==='job'){const j=G.jobs.find(j=>j.id===s.id);if(!j||j.status!=='open')return gone(j&&j.status==='done'?'Done.':'Permit in progress. Check the Permits tab.');
+  const S=STREETS[j.st],c=CAT[j.cat],f=G.form,base=G.day+c.notice;
+  const start=base+f.off,end=start+j.dur-1;
+  const reg=G.works.filter(o=>o.st===j.st&&active(o)&&o.prom!=='bw');
+  const cands=reg.filter(o=>o.cat!=='immediate'&&o.prom!=='ha'&&(o.status==='app'||o.status==='granted')&&!o.collab&&Math.abs(o.start-start)<=7);
+  if(f.col&&!cands.some(o=>o.id===f.col))f.col=null;
+  const cost=c.fee+j.dur*(f.night?1900:1200)*(f.col?.6:1)+(S.lr&&!f.night&&!f.col?2500*j.dur:0);
+  h=head(PROM.bw,j.text,S,`due day ${j.due}`)+`<p class="press">${esc(j.press)}</p><p class="note">${c.l} works: ${c.notice} days' notice, council responds within ${c.resp} days.</p><div class="lbl">What's already on ${esc(S.name)}</div><ul class="cf">${reg.length?reg.map(o=>`<li class="${overlaps(start,end,o.start,o.end)?'':'ok'}">${esc(PROM[o.prom].n)}: ${o.status==='app'?'applied':o.status==='live'?'on site':'booked'} days ${o.start}–${o.end}</li>`).join(''):'<li class="ok">Nothing on the register</li>'}${S.s58>=G.day?`<li>Section 58 restriction until day ${S.s58}</li>`:''}${G.events.filter(e=>e.st===j.st).map(e=>`<li>${esc(e.name)} days ${e.a}–${e.b}</li>`).join('')}</ul>`;
+  h+=`<div class="lbl">Start</div><div class="row2">${[0,3,7].map(o=>`<button class="b ${f.off===o?'sel':''}" data-a="off" data-v="${o}">Day ${base+o}${base+o+j.dur-1>j.due?' (late)':''}</button>`).join('')}</div><div class="lbl">Working hours</div><div class="row2"><button class="b ${!f.night?'sel':''}" data-a="hrs" data-v="0">Daytime</button><button class="b ${f.night?'sel':''}" data-a="hrs" data-v="1">Nights (+60% crew)</button></div>`;
+  if(cands.length)h+=`<div class="lbl">Collaborate (shared dig, costs down 40%)</div><div class="acts">${cands.map(o=>`<button class="b col ${f.col===o.id?'sel':''}" data-a="col" data-v="${o.id}">Join ${esc(PROM[o.prom].n)}, days ${o.start}–${o.end}</button>`).join('')}</div>`;
+  h+=`<p class="cost">Estimate ${fm(cost)} · days ${start}–${end}${end>j.due?' · LATE':''}</p><div class="acts"><button class="b ok" data-a="submit">Submit permit application</button>${j.kind==='chase'?`<button class="b col" data-a="early">Request an early start: day ${G.day+1} (${conflicts({st:j.st,id:-1},G.day+1,G.day+j.dur).length?'something is booked then':'council\'s discretion'})</button><button class="b bad" data-a="imm">Go now as Immediate (not an emergency: likely challenged)</button>`:''}${j.kind==='leak'?(immOK(j)?`<button class="b ok" data-a="imm">Go now as Immediate (justified: ${j.sev===2?'water in the road':'about to burst'})</button>`:'<button class="b bad" data-a="imm">Go now as Immediate (not urgent yet: likely to be challenged)</button>'):''}</div>`}
+ else if(s.k==='street'){const S=STREETS[s.id];const ws=G.works.filter(o=>o.st===S.i&&active(o));
+  h=`<div class="hd"><div><h3>${esc(S.name)}</h3><p>${badges(S)}</p></div></div><p class="note">Traffic weight ${S.w}. ${S.s58>=G.day?`Section 58 until day ${S.s58}. `:''}Congestion now: ${G.cong[S.i]>3?'severe':G.cong[S.i]>1.5?'heavy':G.cong[S.i]>.4?'moderate':'light'}.</p><div class="list">${ws.length?ws.map(o=>`<div class="it"><span class="chip" style="--c:${PROM[o.prom].c}">${PROM[o.prom].k}</span><span><span class="t">${esc(o.why)}</span><br><span class="s">${o.status==='app'?'Applied':o.status==='live'?'On site':'Booked'} days ${o.start}–${o.end} · ${esc(TM[o.tm][0])}</span></span>${G.mode==='ha'&&o.status==='live'&&o.prom!=='ha'&&!o.insp?`<button class="mini" data-insp="${o.id}">Inspect</button>`:''}</div>`).join(''):'<div class="empty">Nothing here.</div>'}</div>`}
+ el.innerHTML=h}
+function gone(t){$('#sc').innerHTML=`<p class="why">${esc(t)}</p><div class="acts"><button class="b" data-a="close">Close</button></div>`}
+
+/* ---------- Events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go){newGame(b.dataset.go,b.dataset.q==='1');return}
+ if(!G)return;
+ if(b.dataset.tab){G.tab=+b.dataset.tab;render();return}
+ if(b.dataset.open){openSheet(b.dataset.open,+b.dataset.id);return}
+ if(b.dataset.sinsp){if(G.paused){toast('Paused. Press Play to send a supervisor.','warn');return}const w=work(+b.dataset.sinsp);if(w&&!G.over)selfInspect(w);return}
+ if(b.dataset.insp&&G.paused){toast('Paused. Press Play to send inspectors.','warn');return}
+ if(b.dataset.insp){const w=work(+b.dataset.insp);if(w&&!G.over)scored(()=>inspect(w));return}
+ const a=b.dataset.a;if(!a||G.over)return;if(G.paused&&!['close','off','hrs','col'].includes(a)){toast('Paused. Press Play to make decisions.','warn');return}const s=G.sheet;const w=s&&work(s.id);
+ if(a==='close'){closeSheet();return}
+ if(['grant','night','shift','collab','refuse','normal'].includes(a)&&w&&w.status==='app'){scored(()=>{haDecide(w,a,+b.dataset.o);});closeSheet();render();return}
+ if((a==='accept'||a==='challenge')&&w&&w.immPending){scored(()=>{immDecide(w,a);});closeSheet();render();return}
+ if((a==='vgrant'||a==='vrefuse')&&w&&w.var){scored(()=>{varDecide(w,a==='vgrant'?'grant':'refuse');});closeSheet();render();return}
+ if(a==='sched'&&G.scheme&&!G.scheme.wid){schedule(+b.dataset.d);closeSheet();render();return}
+ if(a==='schedrev'&&G.scheme&&!G.scheme.wid){revokeFor(+b.dataset.d);schedule(+b.dataset.d);closeSheet();render();return}
+ if(a==='defer'&&G.scheme&&!G.scheme.wid){deferScheme();closeSheet();render();return}
+ if(a==='npinsp'&&w&&w.noPermit&&w.status==='live'){scored(()=>inspect(w));closeSheet();render();return}
+ if(a.startsWith('def')&&w&&w.defPending){defDecide(w,a.slice(3));closeSheet();render();return}
+ if(a.startsWith('wx')&&w&&w.wxPending){wxDecide(w,a.slice(2));closeSheet();render();return}
+ if(a.startsWith('ov')&&w&&w.ovPending){ovDecide(w,a.slice(2)==='var'?'var':a.slice(2)==='sneak'?'sneak':'over');closeSheet();return}
+ const j=s&&s.k==='job'&&G.jobs.find(x=>x.id===s.id);
+ if(j&&j.status==='open'){if(a==='off')G.form.off=+b.dataset.v;if(a==='hrs')G.form.night=b.dataset.v==='1';if(a==='col')G.form.col=G.form.col===+b.dataset.v?null:+b.dataset.v;
+  if(a==='submit'){apply(j,G.form);closeSheet();render();return}if(a==='imm'){goImm(j);closeSheet();render();return}if(a==='early'){apply(j,G.form,true);log(`Early start requested on ${STREETS[j.st].name}. The council answers tomorrow.`);closeSheet();render();return}refreshSheet()}});
+$('#sx').onclick=closeSheet;
+const setSpd=v=>{if(!G)return;G.speed=v;$('#bS1').classList.toggle('on',v===1);$('#bS2').classList.toggle('on',v===2)};
+$('#bS1').onclick=()=>setSpd(1);
+let endCool=0;$('#bEnd').onclick=()=>{if(!G||G.over)return;if(G.paused){toast('Paused. Press Play first.','warn');return}if(TOUR)return;const n=performance.now();if(n-endCool<700)return;endCool=n;acc=0;lastClk='';$('#sClk').textContent='08:00';$('#dayp').style.width='0';log(`Day ${G.day} ended early. Clocking off at ${new Date().getHours()>17?'a sensible hour':'half three'}.`);tick()};$('#bS2').onclick=()=>setSpd(2);
+const tea=v=>{if(!G||G.over)return;G.paused=v;$('#tea').classList.toggle('show',v);const b=$('#bPause');b.innerHTML=v?'&#9654; Play':'&#10074;&#10074; Pause';b.classList.toggle('on',v);b.setAttribute('aria-label',v?'Play':'Pause')};
+$('#bPause').onclick=()=>tea(!G?.paused);$('#bResume').onclick=()=>tea(false);
+$('#eAgain').onclick=()=>newGame(G.mode,G.quick);$('#eSwap').onclick=()=>newGame(G.mode==='ha'?'ut':'ha',G.quick);
+$('#eMenu').onclick=()=>{$('#end').hidden=true;$('#start').hidden=false;board('haq','#lbS')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key===' '&&G&&!G.over&&e.target===document.body){e.preventDefault();tea(!G.paused)}});
+
+/* ---------- Map ---------- */
+const cv=$('#map'),cx=cv.getContext('2d');
+function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;cv.width=r.width*d;cv.height=r.width*d;cx.setTransform(d,0,0,d,0,0);CS=r.width/N}
+const mapRO=new ResizeObserver(size);mapRO.observe(cv);
+cv.addEventListener('click',e=>{if(!G||G.over)return;const r=cv.getBoundingClientRect();const c=Math.floor((e.clientX-r.left)/CS),rr=Math.floor((e.clientY-r.top)/CS);
+ const hit=G.works.find(w=>active(w)&&w.cell[0]===c&&w.cell[1]===rr);
+ if(G.mode==='ut'){const j=G.jobs.find(j=>j.status==='open'&&j.cell[0]===c&&j.cell[1]===rr);if(j)return openSheet('job',j.id);const ov=hit&&hit.ovPending;if(ov)return openSheet('ov',hit.id)}
+ else if(hit){if(hit.noPermit)return openSheet('np',hit.id);if(hit.status==='app'&&hit.prom!=='ha')return openSheet('app',hit.id);if(hit.immPending)return openSheet('imm',hit.id);if(hit.var)return openSheet('var',hit.id)}
+ const sts=ROAD.get(rr*N+c);if(sts)openSheet('street',sts[0])});
+const TOWN=new Map();
+STREETS.filter(s=>s.ts).forEach(s=>s.cells.forEach(([c,r])=>[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const cc=c+dx,rr=r+dy,k=rr*N+cc;if(cc<0||rr<0||cc>=N||rr>=N||ROAD.has(k)||PARK.has(k)||SCHOOL.has(k))return;if(!TOWN.has(k))TOWN.set(k,[-dx,-dy])})));
+const AWN=['#c0392b','#1e8449','#2e6fb5','#d4a017','#8e44ad','#d35400'];
+function townBlock(x,y,c,r,[fx,fy]){const p=CS*.03,w=CS-2*p;const tone=['#6a5048','#5d5464','#4f5c66','#6b5d4a'][(c*5+r*7)%4];
+ cx.fillStyle='#0006';cx.fillRect(x+p+2,y+p+2,w,w);cx.fillStyle=tone;cx.fillRect(x+p,y+p,w,w);
+ const n=2+((c+r)%2);cx.strokeStyle='#0005';cx.lineWidth=1;
+ for(let i=1;i<n;i++){cx.beginPath();if(fy){cx.moveTo(x+p+w*i/n,y+p);cx.lineTo(x+p+w*i/n,y+p+w)}else{cx.moveTo(x+p,y+p+w*i/n);cx.lineTo(x+p+w,y+p+w*i/n)}cx.stroke()}
+ cx.fillStyle='#ffe9a866';for(let i=0;i<n;i++)for(let j=0;j<2;j++){const a=(i+.5)/n,b=.3+j*.22;const wx=fy?x+p+w*a:x+p+w*(fx>0?.25+b*.6:.75-b*.6),wy=fy?y+p+w*(fy>0?.25+b*.6:.75-b*.6):y+p+w*a;cx.fillRect(wx-CS*.04,wy-CS*.03,CS*.08,CS*.06)}
+ for(let i=0;i<n;i++){cx.fillStyle=AWN[(c*3+r+i)%AWN.length];const a=i/n,L=w/n;if(fy>0)cx.fillRect(x+p+w*a+1,y+p+w-CS*.16,L-2,CS*.16);else if(fy<0)cx.fillRect(x+p+w*a+1,y+p,L-2,CS*.16);else if(fx>0)cx.fillRect(x+p+w-CS*.16,y+p+w*a+1,CS*.16,L-2);else cx.fillRect(x+p,y+p+w*a+1,CS*.16,L-2)}}
+function dyl(){cx.strokeStyle='#f5c400cc';cx.lineWidth=1;STREETS.filter(s=>s.ts).forEach(s=>{const a=s.cells[0],b=s.cells[s.cells.length-1];for(const o of[.12,.17,.83,.88]){cx.beginPath();if(s.d==='h'){cx.moveTo(a[0]*CS,(a[1]+o)*CS);cx.lineTo((b[0]+1)*CS,(b[1]+o)*CS)}else{cx.moveTo((a[0]+o)*CS,a[1]*CS);cx.lineTo((b[0]+o)*CS,(b[1]+1)*CS)}cx.stroke()}})}
+const CARCOL=['#e8e8e8','#c0392b','#2e6fb5','#222','#d4a017','#7f8c8d','#27ae60','#f0f0f0'];
+const CARS=[];STREETS.forEach(s=>{const n=Math.round(s.w*2.4)+1;for(let i=0;i<n;i++)CARS.push({s:s.i,u:R(),d:i%2?1:-1,c:CARCOL[(s.i*3+i)%CARCOL.length],v:.85+R()*.3})});
+let carT=0;
+function cars(t){const dt=Math.min(.1,(t-(carT||t))/1000);carT=t;const run=!G||(!G.paused&&!G.over);
+ for(const k of CARS){const s=STREETS[k.s],a=s.cells[0],b=s.cells[s.cells.length-1],len=s.cells.length;
+  if(run){const cg=G?G.cong[s.i]:0;const snow=G&&G.wx&&G.wx.day===G.day?.45:1;k.u+=k.d*k.v*(s.ts?1.5:1.1)/(1+cg*1.1)*snow*dt/len;if(k.u>1)k.u-=1;if(k.u<0)k.u+=1}
+  const off=k.d>0?.36:.64;let x,y,wd,ht;
+  if(s.d==='h'){x=(a[0]+k.u*len)*CS;y=(a[1]+off)*CS;wd=CS*.3;ht=CS*.15}else{x=(a[0]+off)*CS;y=(a[1]+k.u*len)*CS;wd=CS*.15;ht=CS*.3}
+  cx.fillStyle='#0007';cx.fillRect(x-wd/2+1,y-ht/2+1,wd,ht);cx.fillStyle=k.c;cx.fillRect(x-wd/2,y-ht/2,wd,ht);cx.fillStyle='#9fd3ff88';if(s.d==='h')cx.fillRect(x+(k.d>0?wd*.12:-wd*.38),y-ht/2+1,wd*.26,ht-2);else cx.fillRect(x-wd/2+1,y+(k.d>0?ht*.12:-ht*.38),wd-2,ht*.26)}}
+const HOUSE=['#3b4650','#434e58','#4a4540','#38424a','#40484f'];
+function line(s){const a=s.cells[0],b=s.cells[s.cells.length-1];cx.beginPath();cx.moveTo((a[0]+.5)*CS,(a[1]+.5)*CS);cx.lineTo((b[0]+.5)*CS,(b[1]+.5)*CS);cx.stroke()}
+function draw(t){if(!CS)size();if(!CS)return;const W=CS*N,g=G;cx.clearRect(0,0,W,W);cx.fillStyle='#1a1f23';cx.fillRect(0,0,W,W);
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const k=r*N+c,x=c*CS,y=r*CS;
+  if(ROAD.has(k)){cx.fillStyle='#2b3136';cx.fillRect(x,y,CS+.5,CS+.5)}
+  else if(PARK.has(k)){cx.fillStyle='#24492f';cx.fillRect(x,y,CS+.5,CS+.5);cx.fillStyle='#2f6343';cx.beginPath();cx.arc(x+CS*.35,y+CS*.4,CS*.2,0,7);cx.arc(x+CS*.68,y+CS*.65,CS*.16,0,7);cx.fill()}
+  else if(TOWN.has(k))townBlock(x,y,c,r,TOWN.get(k));else{const p=CS*.1;cx.fillStyle=SCHOOL.has(k)?'#5c4b34':HOUSE[(c*7+r*3)%5];cx.fillRect(x+p,y+p,CS-2*p,CS-2*p);cx.fillStyle='#ffffff14';cx.fillRect(x+p,y+p,CS-2*p,CS*.18)}}
+ cx.lineCap='round';
+ if(g){STREETS.forEach(s=>{if(s.s58>=g.day){cx.strokeStyle='#3fbf6f55';cx.lineWidth=CS*.8;line(s)}const v=g.cong[s.i];if(v>.4){cx.strokeStyle=v>3?'#e5372bb0':v>1.5?'#f39a1e99':'#f5c40066';cx.lineWidth=CS*.5;line(s)}})}
+ cx.setLineDash([CS*.22,CS*.22]);cx.strokeStyle='#ffffff40';cx.lineWidth=1;STREETS.forEach(line);cx.setLineDash([]);dyl();cars(t);
+ cx.font=`600 ${Math.max(9,CS*.32)}px "Barlow Condensed",sans-serif`;cx.fillStyle='#ffffffb8';
+ const fs=Math.max(9,CS*.32);STREETS.forEach(s=>{const [c,r]=s.cells[0];const tw=cx.measureText(s.name).width;cx.save();if(s.d==='h'){cx.translate((c+(c===0?.06:.6))*CS,(r+.5)*CS)}else{cx.translate((c+.5)*CS,(r+(r===0?.06:.6))*CS);cx.rotate(Math.PI/2)}cx.fillStyle='#14181bd0';cx.fillRect(-2,-fs*.62,tw+4,fs*1.2);cx.fillStyle='#ffffffd0';cx.textBaseline='middle';cx.fillText(s.name,0,0);cx.restore()});cx.textBaseline='alphabetic';
+ if(!g){return}
+
+ const pulse=.5+.5*Math.sin(t/180);
+ for(const w of g.works){if(!active(w))continue;const [c,r]=w.cell,x=c*CS,y=r*CS,p=CS*.12,sz=CS-2*p,P=PROM[w.prom];
+  if(g.mode==='ut'&&w.prom!=='bw')cx.globalAlpha=.75;
+  if(w.status==='app'){cx.setLineDash([3,3]);cx.strokeStyle='#f5c400';cx.lineWidth=2;cx.strokeRect(x+p,y+p,sz,sz);cx.setLineDash([])}
+  else if(w.status==='granted'){cx.strokeStyle=P.c;cx.lineWidth=2;cx.strokeRect(x+p,y+p,sz,sz)}
+  else{cx.fillStyle='#e5372b';cx.fillRect(x+p,y+p,sz,sz);cx.save();cx.beginPath();cx.rect(x+p,y+p,sz,sz);cx.clip();cx.strokeStyle='#fff';cx.lineWidth=CS*.09;for(let i=-sz;i<sz*2;i+=CS*.22){cx.beginPath();cx.moveTo(x+p+i,y+p);cx.lineTo(x+p+i-sz,y+p+sz);cx.stroke()}cx.restore();
+   if(w.cat==='immediate'){cx.strokeStyle=`rgba(245,196,0,${.3+.7*pulse})`;cx.lineWidth=3;cx.beginPath();cx.arc(x+CS/2,y+CS/2,CS*.52,0,7);cx.stroke()}}
+  cx.fillStyle=w.noPermit?'#2b2f33':P.c;cx.beginPath();cx.arc(x+CS/2,y+CS/2,CS*.24,0,7);cx.fill();cx.fillStyle=w.noPermit?'#fff':'#111';cx.font=`800 ${CS*.3}px "Barlow Condensed",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(w.status==='app'||w.noPermit?'?':P.k,x+CS/2,y+CS/2+1);cx.textAlign='start';cx.textBaseline='alphabetic';
+  if(w.night){cx.fillStyle='#9fb8ff';cx.beginPath();cx.arc(x+CS*.82,y+CS*.18,CS*.09,0,7);cx.fill()}
+  if(g.mode==='ha'&&(w.var||w.immPending||(w.status==='app'&&w.deadline-g.day<=0))){cx.fillStyle=`rgba(255,255,255,${pulse})`;cx.beginPath();cx.arc(x+CS*.85,y+CS*.85,CS*.1,0,7);cx.fill()}
+  cx.globalAlpha=1}
+ if(g.mode==='ut')for(const j of g.jobs){if(j.status!=='open')continue;const [c,r]=j.cell,x=(c+.5)*CS,y=(r+.5)*CS,s=CS*.34;cx.fillStyle=j.due-g.day<=2?'#e5372b':'#3a8dde';cx.beginPath();cx.moveTo(x,y-s);cx.lineTo(x+s,y);cx.lineTo(x,y+s);cx.lineTo(x-s,y);cx.closePath();cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#fff';cx.font=`800 ${CS*.34}px "Barlow Condensed"`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('!',x,y+1);cx.textAlign='start';cx.textBaseline='alphabetic'}}
+
+function wxFx(t){const g=G;if(!g||!g.wx||g.wx.day!==g.day||!CS)return;const W=CS*N,k=g.wx.k;
+ if(k==='snow'){cx.fillStyle='rgba(225,236,248,.42)';cx.fillRect(0,0,W,W);cx.fillStyle='#fff';for(let i=0;i<90;i++){const x=((i*137.5)%W+Math.sin(t/900+i)*12+W)%W,y=((i*71)+t*.025*(1+i%3))%W;cx.beginPath();cx.arc(x,y,1+(i%3)*.8,0,7);cx.fill()}}
+ else{cx.fillStyle='rgba(18,34,58,.42)';cx.fillRect(0,0,W,W);cx.strokeStyle='rgba(170,200,255,.55)';cx.lineWidth=1;for(let i=0;i<110;i++){const x=((i*89.3)%W+t*.18)%W,y=((i*53)+t*.6)%W;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-5,y+13);cx.stroke()}if(Math.sin(t/700)>.985){cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(0,0,W,W)}}
+ const tag=WX[k].tag;cx.font=`800 ${Math.max(14,CS*.55)}px "Barlow Condensed",sans-serif`;const tw=cx.measureText(tag).width;cx.fillStyle=k==='snow'?'#0d2a4a':'#f5c400';const ty=W-CS*.7-10;cx.fillRect(10,ty,tw+14,CS*.7);cx.fillStyle=k==='snow'?'#fff':'#111';cx.textBaseline='middle';cx.fillText(tag,17,ty+CS*.35);cx.textBaseline='alphabetic'}
+function glowTarget(sel){if(!sel)return null;const {k,id}=sel;
+ if(k==='job'){const j=G.jobs.find(j=>j.id===id);return j?{cell:j.cell}:null}
+ if(k==='scheme')return G.scheme?{st:G.scheme.st}:null;
+ if(k==='street')return{st:id};
+ const w=work(id);return w&&active(w)?{cell:w.cell,st:w.st}:null}
+function glow(t,sel,str){const g=glowTarget(sel);if(!g||!CS)return;const ph=.5+.5*Math.sin(t/220);
+ cx.save();cx.shadowColor='#f5c400';cx.shadowBlur=(14+12*ph)*str;cx.strokeStyle=`rgba(245,196,0,${(.55+.45*ph)*str})`;
+ if(g.st!=null&&!g.cell){const s=STREETS[g.st];cx.lineCap='round';cx.lineWidth=CS*.85;cx.globalAlpha=.35*str;line(s);cx.globalAlpha=1;cx.lineWidth=3;cx.setLineDash([CS*.3,CS*.2]);cx.lineDashOffset=-t/40;line(s);cx.setLineDash([])}
+ if(g.cell){const [c,r]=g.cell,x=(c+.5)*CS,y=(r+.5)*CS;cx.lineWidth=3.5;cx.beginPath();cx.arc(x,y,CS*(.62+.14*ph),0,7);cx.stroke();
+  cx.lineWidth=2;cx.globalAlpha=(1-ph)*str;cx.beginPath();cx.arc(x,y,CS*(.75+.45*ph),0,7);cx.stroke();cx.globalAlpha=1;
+  cx.shadowBlur=0;cx.fillStyle=`rgba(245,196,0,${.9*str})`;cx.beginPath();cx.moveTo(x,y-CS*(.78+.1*ph));cx.lineTo(x-CS*.18,y-CS*(1.05+.1*ph));cx.lineTo(x+CS*.18,y-CS*(1.05+.1*ph));cx.closePath();cx.fill()}
+ cx.restore()}
+document.addEventListener('mouseover',e=>{if(!G)return;const it=e.target.closest&&e.target.closest('.it[data-open]');G.hov=it?{k:it.dataset.open,id:+it.dataset.id}:null});
+function flags(t){const g=G;if(!g||!CS)return;const W=CS*N;
+ for(const ev of g.events){const S=STREETS[ev.st],own=S.own,[c,r]=own[Math.floor(own.length/2)];const bx=(c+.5)*CS,by=(r+.55)*CS;
+  if(ev.t0==null)ev.t0=t;const p=Math.min(1,(t-ev.t0)/1100);const e=p<1?1-Math.pow(1-p,3)*Math.abs(Math.cos(p*Math.PI*2.5)):1;
+  const sc=1.3+(g.day>=ev.a&&g.day<=ev.b?.12:.06)*Math.sin(t/260)+2.2*(1-Math.min(1,p*1.4)),dy=-(1-e)*W*.7,live=g.day>=ev.a&&g.day<=ev.b;
+  cx.save();cx.translate(bx,by);
+  cx.fillStyle='#0006';cx.beginPath();cx.ellipse(0,0,CS*.28*e,CS*.09*e,0,0,7);cx.fill();
+  if(live){const ph=.5+.5*Math.sin(t/200);cx.strokeStyle=`rgba(255,95,162,${.4+.6*ph})`;cx.lineWidth=3;cx.beginPath();cx.ellipse(0,0,CS*(.5+.25*ph),CS*(.2+.1*ph),0,0,7);cx.stroke()}
+  cx.translate(0,dy);cx.scale(sc,sc);
+  const ph=CS*1.05,fw=CS*.62,fh=CS*.38;cx.fillStyle='#ddd';cx.fillRect(-1.5,-ph,3,ph);cx.fillStyle='#fff';cx.beginPath();cx.arc(0,-ph,2.5,0,7);cx.fill();
+  cx.beginPath();const seg=8;for(let i=0;i<=seg;i++){const fx=fw*i/seg,wv=Math.sin(t/170-i*.8)*CS*.06*(i/seg);if(i===0)cx.moveTo(fx,-ph+2+wv);else cx.lineTo(fx,-ph+2+wv)}
+  for(let i=seg;i>=0;i--){const fx=fw*i/seg,wv=Math.sin(t/170-i*.8)*CS*.06*(i/seg);cx.lineTo(fx,-ph+2+fh+wv)}cx.closePath();
+  cx.fillStyle='#ff5fa2';cx.fill();cx.strokeStyle='#7a1f4a';cx.lineWidth=1;cx.stroke();
+  cx.fillStyle='#fff';cx.font=`800 ${CS*.26}px "Barlow Condensed",sans-serif`;cx.textBaseline='middle';cx.fillText('!',fw*.4,-ph+2+fh/2+Math.sin(t/170-3)*CS*.03);
+  cx.restore();
+  if(p>=1){const txt=`${live?'TODAY: ':''}${ev.name} · days ${ev.a}–${ev.b}`;cx.font=`700 ${Math.max(11,CS*.34)}px "Barlow Condensed",sans-serif`;const tw=cx.measureText(txt).width;
+   let lx=clamp(bx-tw/2,4,W-tw-12),ly=by+CS*.32;if(ly+CS*.5>W)ly=by-CS*1.6;
+   cx.fillStyle=live?'#ff5fa2':'#2a0f1ecc';cx.strokeStyle='#ff5fa2';cx.lineWidth=1.5;cx.beginPath();cx.roundRect?cx.roundRect(lx,ly,tw+10,CS*.46,6):cx.rect(lx,ly,tw+10,CS*.46);cx.fill();cx.stroke();
+   cx.fillStyle='#fff';cx.textBaseline='middle';cx.fillText(txt,lx+5,ly+CS*.23)}
+  cx.textBaseline='alphabetic'}}
+/* ---------- Loop ---------- */
+let acc=0,last=0,lastClk='';
+function loop(t){const dt=Math.min(120,t-(last||t));last=t;
+ if(G&&G.run&&!G.paused&&!G.over){acc+=dt*G.speed;const L=G.quick?Math.max(30000,44000-(G.day-1)*1400):Math.max(40000,60000-(G.level-1)*2500);if(acc>=L){acc-=L;tick()}const fr=acc/L;$('#dayp').style.width=(fr*100)+'%';const mins=Math.floor(fr*480/10)*10,tx=String(8+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');if(tx!==lastClk){lastClk=tx;$('#sClk').textContent=tx}}
+ draw(t);wxFx(t);flags(t);if(G&&!G.over){if(G.sheet)glow(t,G.sheet,1);else if(G.hov)glow(t,G.hov,.6)}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__PP={newGame,tick,get G(){return G},haDecide,varDecide,immDecide,apply,openSheet};
+}
+</script>
+</body>
+</html>

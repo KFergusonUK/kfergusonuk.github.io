@@ -85,6 +85,14 @@ Python · NLP · NLTK · TensorFlow · LLM APIs
 An AI assistant for street works guidance — originally a custom-trained
 chatbot built on a hand-assembled corpus in 2023, now API-based.
 
+## [Permit Panic](/projects/permit-panic/)
+JavaScript · Canvas · Browser game · Street works
+{: .tags}
+
+A daft browser game built on real England permit rules. Play the highway
+authority deciding permits before they deem, or the water company trying
+to get its jobs done. [Play it](/permit-panic/).
+
 ## [GRID](/projects/grid/)
 FastAPI · PostGIS · React Native · OpenStreetMap · Geospatial
 {: .tags}
