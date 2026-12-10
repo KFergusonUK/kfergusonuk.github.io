@@ -41,9 +41,18 @@ button:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
 .meters>div{position:relative;border-radius:6px;padding:2px 5px;margin:-2px -5px;transition:box-shadow .35s,background .35s}
 .meters>div.hit{background:#e5372b26;box-shadow:0 0 0 1px #e5372b,0 0 16px #e5372bb0}
 .meters>div.hit .bar i{box-shadow:0 0 10px #ff6b5e}
-.meters>div.big{animation:mshake .45s}
 @keyframes mshake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 .mdelta{position:absolute;right:6px;top:-15px;font-family:"Barlow Condensed";font-weight:800;font-size:16px;color:#ff6b5e;text-shadow:0 1px 0 #000;pointer-events:none;animation:mup 1.2s ease-out forwards}
+/* danger: 75%+ the bar throbs red; 90%+ the whole meter pulses */
+.meters>div.danger .mt span{color:#ff6b5e}
+.meters>div.danger .bar{animation:mthrob 1.2s ease-in-out infinite}
+.meters>div.danger .bar i{animation:mbright 1.2s ease-in-out infinite}
+.meters>div.crit{animation:mbox .75s ease-in-out infinite}
+.meters>div.crit .bar,.meters>div.crit .bar i{animation-duration:.75s}
+.meters>div.big{animation:mshake .45s}
+@keyframes mthrob{0%,100%{box-shadow:0 0 0 #e5372b00}50%{box-shadow:0 0 12px 1px #ff4a3dcc}}
+@keyframes mbright{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
+@keyframes mbox{0%,100%{background:#e5372b00;box-shadow:0 0 0 1px #e5372b40}50%{background:#e5372b33;box-shadow:0 0 0 1px #e5372b,0 0 18px #e5372b99}}
 @keyframes mup{from{opacity:0;transform:translateY(6px)}20%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
 .mapw{position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px #0008;border:1px solid var(--ln)}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
@@ -519,7 +528,7 @@ function gameOver(k,win,quit){const g=G;g.over=true;$('#coach').hidden=true;TOUR
  $('#eStats').innerHTML=kv('Score',g.score.toLocaleString('en-GB'))+kv('Days survived',g.quick?`${Math.min(g.day,g.len)} of ${g.len}`:g.day)+kv('Level reached',g.level)+(ha?kv('Decisions made',g.st.decided)+kv('Permits deemed',g.st.deemed)+kv('Collaborations',g.st.collab)+kv('Sneaky variations and fake emergencies caught',g.st.caught)+kv('Refusals with no grounds',g.st.badRefuse)+kv('Income (fees, s74, FPNs)',fm(g.cash)):kv('Jobs on time',g.st.ontime)+kv('Jobs late',g.st.late)+kv('Leaks that burst',g.st.bursts)+kv('FPNs received',g.st.fpn)+kv('Lane rental paid',fm(g.st.lr))+kv('Section 74 paid',fm(g.st.s74)));
  $('#eOtherH').textContent=ha?'What the utilities felt':'What the council felt';
  $('#eOther').innerHTML=ha?kv('Customer-days of waiting from refusals and moved dates',g.st.waitDays)+kv('Extra cost of your night-working conditions',fm(g.st.condCost))+kv('Times two gangs met on one road',g.st.clash)+'<p class="small">Every refusal or moved date lands on someone with a regulator deadline. Every condition costs money that ends up on bills.</p>':kv('Vehicle-hours of delay from your sites',Math.round(g.st.myDelay).toLocaleString('en-GB'))+kv('Sneaky variations that got through',g.st.sneakOK)+kv('Sneaky variations caught',g.st.sneakCaught)+'<p class="small">Each of those hours is a phone call, a councillor email or a bus running late. The coordinator only sees one more application in a pile of hundreds.</p>';
- const key=g.mode+(g.quick?'q':'');$('#end').hidden=false;RUN={mode:key,score:g.score,day:g.quick?Math.min(g.day,g.len):g.day,posted:false};showPostForm();saveBest(key,g.score,g.day).then(()=>board(key,'#eLb'))}
+ const key=g.mode+(g.quick?'q':'');$('#end').hidden=false;RUN={mode:key,score:g.score,day:g.quick?Math.min(g.day,g.len):g.day,posted:false};showPostForm();saveBest(key,g.score,RUN.day).then(()=>board(key,'#eLb'))}
 
 
 /* ---------- Tutorial and ease-in hints ---------- */
@@ -615,11 +624,12 @@ $('#lbForm').addEventListener('submit',async e=>{e.preventDefault();if(!RUN||RUN
   if(j.ok){RUN.posted=true;msg.textContent=`Posted. You're number ${j.rank} on ${LBN[RUN.mode]}.`;board(RUN.mode,'#eLb')}
   else if(status>=500)throw 0;else{msg.textContent=j.error?`Not posted: ${j.error}.`:'Not posted.';btn.disabled=false}}
  catch(err){RUN.posted=true;qSet([...qGet(),item]);msg.textContent="Couldn't reach the leaderboard. Saved on this device and will retry next time you open the game."}});
+const QLEN={haq:10,utq:12};
 const LBN={haq:'HA quick',ha:'HA career',utq:'Utility quick',ut:'Utility career'},LBM={};
 async function board(mode,sel){const el=$(sel);if(!el)return;LBM[sel]=mode;const b=lsGet();
  const tabs=`<div class="lbt">${Object.entries(LBN).map(([k,n])=>`<button class="mini ${k===mode?'on':''}" data-lbm="${k}" data-lbsel="${sel}">${n}</button>`).join('')}</div>`;
  const local=()=>{const runs=(b.runs&&b.runs[mode])||(b[mode]?[{score:b[mode].score,day:b[mode].day,date:''}]:[]);
-  return runs.length?`<ol class="lb">${runs.map(r=>`<li><span>${esc(r.date||'Earlier')}</span><b>${(+r.score).toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${+r.day}</span></li>`).join('')}</ol>`:'<p class="small">No runs yet on this device. Play one!</p>'};
+  return runs.length?`<ol class="lb">${runs.map(r=>`<li><span>${esc(r.date||'Earlier')}</span><b>${(+r.score).toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${Math.min(+r.day,QLEN[mode]||1e9)}</span></li>`).join('')}</ol>`:'<p class="small">No runs yet on this device. Play one!</p>'};
  if(!DB&&LB_URL){el.innerHTML=tabs+'<p class="small">Loading…</p>';const me=lsName();
   try{const r=await fetchT(`${LB_URL}/top?mode=${encodeURIComponent(mode)}`);const j=await r.json();if(LBM[sel]!==mode)return;if(!j.ok)throw 0;
    el.innerHTML=tabs+(j.rows.length?`<p class="small">${LBN[mode]} · global top 10</p><ol class="lb">${j.rows.map(r=>`<li><span>${esc(r.name)}${me&&r.name===me?' (you)':''}</span><b>${(+r.score).toLocaleString('en-GB')}</b>&nbsp;<span class="small" style="flex:none">day ${+r.day}</span></li>`).join('')}</ol>`:'<p class="small">No global scores yet. Be the first.</p>')+'<p class="small">Your runs on this device</p>'+local()}
@@ -654,7 +664,7 @@ function render(){if(!G)return;const g=G,ha=g.mode==='ha';
  const ML=ha?[['a','Public anger'],['b','Utilities fed up'],['c','Council fury']]:[['a','Regulator'],['b','Council'],['c','Boss']];
  const mw=$('#meters');if(mw.dataset.mode!==g.mode){mw.dataset.mode=g.mode;mw.innerHTML=ML.map(([k,l])=>`<div data-k="${k}"><div class="mt">${l}<span>0%</span></div><div class="bar"><i></i></div></div>`).join('')}
  if(!g.mPrev)g.mPrev={...g.m};
- for(const [k] of ML){const v=Math.min(100,Math.round(g.m[k]));const col=v>=75?'var(--red)':v>=45?'var(--amb)':'var(--grn)';const el=mw.querySelector(`[data-k="${k}"]`);el.querySelector('.mt span').textContent=v+'%';const bi=el.querySelector('.bar i');bi.style.width=v+'%';bi.style.background=col;
+ for(const [k] of ML){const v=Math.min(100,Math.round(g.m[k]));const col=v>=75?'var(--red)':v>=45?'var(--amb)':'var(--grn)';const el=mw.querySelector(`[data-k="${k}"]`);el.querySelector('.mt span').textContent=v+'%';const bi=el.querySelector('.bar i');bi.style.width=v+'%';bi.style.background=col;el.classList.toggle('danger',v>=75);el.classList.toggle('crit',v>=90);
   const d=Math.min(100,g.m[k])-Math.min(100,g.mPrev[k]);if(d>=2&&!g.over)meterHit(el,d)}
  g.mPrev={...g.m};
  $('#legend').innerHTML=Object.entries(PROM).filter(([k])=>ha||k!=='ha').map(([k,p])=>`<span><i style="background:${p.c}"></i>${p.n}</span>`).join('')+'<span><i style="background:transparent;border:2px dashed var(--hv)"></i>Application</span><span><i style="background:#6a5048;box-shadow:inset 0 -3px 0 #c0392b"></i>Town centre (traffic-sensitive)</span><span><i style="background:#2c6b45"></i>Section 58</span><span><i style="background:#ff5fa2"></i>Event</span>';
